@@ -278,8 +278,15 @@ namespace LinhKien.Migrations
                     b.Property<DateTime>("NgayDat")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("NgayXacNhan")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("NguoiDungId")
                         .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("NhanVienId")
+                        .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<decimal>("PhiVanChuyen")
@@ -496,7 +503,10 @@ namespace LinhKien.Migrations
 
                     b.HasIndex("DanhMucId", "Gia");
 
-                    b.ToTable("SanPham", (string)null);
+                    b.ToTable("SanPham", (string)null, t =>
+                    {
+                        t.HasTrigger("trg_NhatKy_SanPham");
+                    });
                 });
 
             modelBuilder.Entity("LinhKien.Models.ThongSoKyThuat", b =>

@@ -56,6 +56,7 @@ else
             <div>@DonHangHelper.TenPhuongThuc(Model.PhuongThucThanhToan)</div>
             <div class="@(Model.TrangThaiThanhToan == TrangThaiThanhToan.DaThanhToan ? "text-success fw-semibold" : "text-muted")">@DonHangHelper.TenThanhToan(Model.TrangThaiThanhToan)</div>
             <div class="small text-muted mt-2">Đặt lúc @Model.NgayDat.ToString("HH:mm dd/MM/yyyy")</div>
+            <div class="small mt-1">Nhân viên phụ trách: <strong>@(Model.NhanVienTen ?? "Chưa có")</strong>@if (Model.NgayXacNhan.HasValue) { <span class="text-muted"> · xác nhận @Model.NgayXacNhan.Value.ToString("HH:mm dd/MM/yyyy")</span> }</div>
         </div>
     </div>
     <div class="col-md-4">
@@ -91,6 +92,8 @@ else
         </div>
     </div>
 </div>
+
+@await Component.InvokeAsync("HoaDonBox", new { donHangId = Model.Id, trangThaiDon = Model.TrangThai, laNhanVien = true })
 
 <div class="table-responsive">
     <table class="table align-middle">

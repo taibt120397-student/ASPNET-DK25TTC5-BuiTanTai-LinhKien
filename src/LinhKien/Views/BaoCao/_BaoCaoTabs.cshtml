@@ -1,0 +1,11 @@
+@{
+    var tab = ViewData["Tab"] as string ?? "";
+}
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item"><a class="nav-link py-1 @(tab == "doanhthu" ? "active" : "")" asp-action="DoanhThu">Doanh thu và KPI</a></li>
+    @if (User.IsInRole("Admin"))
+    {
+        <li class="nav-item"><a class="nav-link py-1 @(tab == "nhanvien" ? "active" : "")" asp-action="DoanhThuNhanVien">Theo nhân viên</a></li>
+    }
+    <li class="nav-item"><a class="nav-link py-1 @(tab == "banchay" ? "active" : "")" asp-action="BanChay">Sản phẩm bán chạy</a></li>
+</ul>

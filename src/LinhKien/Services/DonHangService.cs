@@ -17,6 +17,14 @@ public class CuaHangOptions
     public string NganHang { get; set; } = "Vietcombank";
     public string SoTaiKhoan { get; set; } = "0123456789";
     public string ChuTaiKhoan { get; set; } = "CONG TY LINHKIEN";
+
+    // Thông tin bên bán in trên hóa đơn
+    public string TenCuaHang { get; set; } = "CỬA HÀNG LINH KIỆN ĐIỆN TỬ LINHKIEN";
+    public string MaSoThueCuaHang { get; set; } = "0123456789";
+    public string DiaChiCuaHang { get; set; } = "TP. Hồ Chí Minh";
+    public string DienThoaiCuaHang { get; set; } = "0900 000 000";
+    public string EmailCuaHang { get; set; } = "lienhe@linhkien.local";
+    public decimal ThueGTGT { get; set; } = 10;                // % thuế GTGT đã gồm trong giá bán
 }
 
 public class SanPhamThieu
@@ -245,6 +253,16 @@ public class DonHangService : IDonHangService
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(d => d.TrangThai, trangThaiMoi)
                     .SetProperty(d => d.TrangThaiThanhToan, TrangThaiThanhToan.DaThanhToan));
+        }
+        else if (trangThaiMoi == TrangThaiDon.DaXacNhan)
+        {
+            // Người bấm "Xác nhận đơn" là nhân viên phụ trách đơn này; doanh thu theo nhân viên tính cho người đó
+            var bayGio = DateTime.Now;
+            n = await _db.DonHangs.Where(d => d.Id == donHangId && d.TrangThai == cu)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(d => d.TrangThai, trangThaiMoi)
+                    .SetProperty(d => d.NhanVienId, nguoiThucHienId)
+                    .SetProperty(d => d.NgayXacNhan, (DateTime?)bayGio));
         }
         else
         {

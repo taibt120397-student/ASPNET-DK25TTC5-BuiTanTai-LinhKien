@@ -1,0 +1,180 @@
+@using LinhKien.Helpers
+@using LinhKien.Models
+@model LinhKien.ViewModels.DashboardVM
+@{
+    ViewData["Title"] = "Tổng quan";
+    var json = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        nhan = Model.DoanhThu30Ngay.Select(x => x.Ky),
+        tien = Model.DoanhThu30Ngay.Select(x => x.DoanhThu),
+        ten = Model.BanChay.Select(x => x.TenSP),
+        sl = Model.BanChay.Select(x => x.SoLuongBan)
+    });
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Tổng quan</h1>
+    <div class="small text-muted">Cập nhật lúc @DateTime.Now.ToString("HH:mm dd/MM/yyyy")</div>
+</div>
+<partial name="_ThongBao" />
+
+<div class="panel mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <div><strong>KPI doanh thu tháng @DateTime.Today.Month/@DateTime.Today.Year</strong> <span class="text-muted small">· @Model.TieuDePhamVi</span></div>
+        @if (Model.KpiThang is > 0)
+        {
+            <div class="small">@Model.DoanhThuThang.Vnd() / @Model.KpiThang.Value.Vnd()
+                <span class="badge @(Model.DoanhThuThang >= Model.KpiThang ? "text-bg-success" : "text-bg-warning") ms-1">@Model.TyLeKpi%</span></div>
+        }
+    </div>
+    @if (Model.KpiThang is > 0)
+    {
+        <div class="progress" style="height:10px" role="progressbar" aria-valuenow="@Math.Min(100, (int)(Model.TyLeKpi ?? 0))" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" style="width:@(Math.Min(100, (int)(Model.TyLeKpi ?? 0)))%"></div>
+        </div>
+    }
+    else
+    {
+        <div class="small text-muted">Chưa đặt KPI cho tháng này@(User.IsInRole("Admin") ? "" : ". Liên hệ quản trị viên để được giao KPI").
+            @if (User.IsInRole("Admin")) { <a asp-controller="QuanLyKpi" asp-action="Index">Đặt KPI</a> }</div>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2"><div class="kpi"><div class="kpi-label">Doanh thu hôm nay</div><div class="kpi-value">@Model.DoanhThuHomNay.Vnd()</div></div></div>
+    <div class="col-6 col-lg-2"><div class="kpi"><div class="kpi-label">Doanh thu tháng này</div><div class="kpi-value">@Model.DoanhThuThang.Vnd()</div></div></div>
+    <div class="col-6 col-lg-2"><div class="kpi"><div class="kpi-label">Đơn đặt hôm nay</div><div class="kpi-value">@Model.DonHomNay</div></div></div>
+    <div class="col-6 col-lg-2">
+        <a asp-controller="QuanLyDonHang" asp-action="Index" asp-route-trangThai="@TrangThaiDon.ChoXacNhan" class="text-decoration-none text-dark">
+            <div class="kpi @(Model.DonChoXacNhan > 0 ? "warn" : "")"><div class="kpi-label">Đơn chờ xác nhận</div><div class="kpi-value">@Model.DonChoXacNhan</div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-2">
+        <a asp-controller="TonKho" asp-action="Index" asp-route-chiTonThap="true" class="text-decoration-none text-dark">
+            <div class="kpi @(Model.SoTonThap > 0 ? "alert-kpi" : "")"><div class="kpi-label">Sản phẩm tồn thấp</div><div class="kpi-value">@Model.SoTonThap</div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-2">
+        <a asp-controller="QuanLyHoaDon" asp-action="Index" asp-route-trangThai="cho" class="text-decoration-none text-dark">
+            <div class="kpi @(Model.HoaDonChoXuat > 0 ? "warn" : "")"><div class="kpi-label">Hóa đơn chờ xuất</div><div class="kpi-value">@Model.HoaDonChoXuat</div></div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Doanh thu 30 ngày gần nhất</h2>
+                <a asp-controller="BaoCao" asp-action="DoanhThu" class="small">Báo cáo chi tiết</a>
+            </div>
+            <div class="chart-box"><canvas id="chartDoanhThu" aria-label="Biểu đồ doanh thu 30 ngày" role="img"></canvas></div>
+            <div class="small text-muted mt-1">Tính theo đơn đã hoàn thành, theo ngày đặt.</div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Bán chạy nhất</h2>
+                <a asp-controller="BaoCao" asp-action="BanChay" class="small">Xem tất cả</a>
+            </div>
+            @if (!Model.BanChay.Any())
+            {
+                <div class="text-muted small">Chưa có đơn hoàn thành nào.</div>
+            }
+            else
+            {
+                <div class="chart-box"><canvas id="chartBanChay" aria-label="Biểu đồ sản phẩm bán chạy" role="img"></canvas></div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Đơn hàng mới</h2>
+                <a asp-controller="QuanLyDonHang" asp-action="Index" class="small">Tất cả đơn</a>
+            </div>
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                @foreach (var d in Model.DonMoi)
+                {
+                    <tr>
+                        <td><a asp-controller="QuanLyDonHang" asp-action="ChiTiet" asp-route-id="@d.Id"><span class="ma-sp">@d.MaDon</span></a>
+                            <div class="small text-muted">@d.TenNguoiNhan</div></td>
+                        <td class="text-end text-nowrap">@d.TongTien.Vnd()</td>
+                        <td class="text-end"><span class="badge @DonHangHelper.Badge(d.TrangThai)">@DonHangHelper.TenTrangThai(d.TrangThai)</span></td>
+                    </tr>
+                }
+                @if (!Model.DonMoi.Any()) { <tr><td class="text-muted">Chưa có đơn hàng.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Sản phẩm sắp hết hàng</h2>
+                <a asp-controller="TonKho" asp-action="Index" asp-route-chiTonThap="true" class="small">Xem tất cả</a>
+            </div>
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                @foreach (var s in Model.TonThap)
+                {
+                    <tr>
+                        <td><span class="ma-sp">@s.MaSP</span> @s.TenSP</td>
+                        <td class="text-end text-nowrap"><span class="badge @(s.SoLuongTon == 0 ? "text-bg-danger" : "text-bg-warning")">còn @s.SoLuongTon</span>
+                            <span class="small text-muted">/ @s.MucTonToiThieu</span></td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-controller="TonKho" asp-action="Index" asp-route-tuKhoa="@s.MaSP">Xem tồn kho</a></td>
+                    </tr>
+                }
+                @if (!Model.TonThap.Any()) { <tr><td class="text-muted">Không có sản phẩm nào tồn thấp.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="dashData">@Html.Raw(json)</script>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script>
+        (function () {
+            var d = JSON.parse(document.getElementById('dashData').textContent);
+            var vn = function (v) { return Number(v).toLocaleString('vi-VN'); };
+
+            new Chart(document.getElementById('chartDoanhThu'), {
+                type: 'bar',
+                data: {
+                    labels: d.nhan.map(function (x) { return x.slice(0, 5); }),
+                    datasets: [{ label: 'Doanh thu (₫)', data: d.tien, backgroundColor: '#0a6b50', borderRadius: 3 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return vn(c.parsed.y) + ' ₫'; } } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: vn } }, x: { ticks: { maxTicksLimit: 10 } } }
+                }
+            });
+
+            var cvBc = document.getElementById('chartBanChay');
+            if (cvBc) {
+                new Chart(cvBc, {
+                    type: 'bar',
+                    data: {
+                        labels: d.ten.map(function (x) { return x.length > 22 ? x.slice(0, 22) + '…' : x; }),
+                        datasets: [{ label: 'Số lượng bán', data: d.sl, backgroundColor: '#d29a5c', borderRadius: 3 }]
+                    },
+                    options: {
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            }
+        })();
+    </script>
+}

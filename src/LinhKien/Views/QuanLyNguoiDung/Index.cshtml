@@ -1,0 +1,71 @@
+@model LinhKien.ViewModels.NguoiDungListVM
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+    var vaiTros = LinhKien.Models.VaiTro.TatCa;
+    string Ten(string v) => LinhKien.Models.VaiTro.Ten(v);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Người dùng <small class="text-muted fs-6">(@Model.TongSo)</small></h1>
+    <a class="btn btn-primary" asp-action="Create">+ Tạo tài khoản</a>
+</div>
+<partial name="_ThongBao" />
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Email, họ tên hoặc số điện thoại" /></div>
+    <div class="col-md-3">
+        <select name="vaiTro" class="form-select">
+            <option value="">Tất cả vai trò</option>
+            @foreach (var v in vaiTros) { <option value="@v" selected="@(Model.VaiTro == v)">@Ten(v)</option> }
+        </select>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Lọc</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light"><tr><th>Email</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+        <tbody>
+        @foreach (var u in Model.Rows)
+        {
+            <tr class="@(u.BiKhoa ? "table-secondary" : "")">
+                <td>@u.Email @if (u.LaToi) { <span class="badge text-bg-light border ms-1">Bạn</span> }</td>
+                <td>@u.HoTen</td>
+                <td>
+                    <form asp-action="DoiVaiTro" asp-route-id="@u.Id" method="post" class="d-flex gap-1">
+                        <select name="vaiTro" class="form-select form-select-sm" style="width:auto" disabled="@u.LaToi" aria-label="Vai trò của @u.Email">
+                            @foreach (var v in vaiTros) { <option value="@v" selected="@u.VaiTro.Contains(v)">@Ten(v)</option> }
+                        </select>
+                        @if (!u.LaToi) { <button type="submit" class="btn btn-sm btn-outline-secondary">Đổi</button> }
+                    </form>
+                </td>
+                <td>@if (u.BiKhoa) { <span class="badge text-bg-secondary">Đã khóa</span> } else { <span class="badge text-bg-success">Hoạt động</span> }</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="DatLaiMatKhau" asp-route-id="@u.Id">Đặt lại mật khẩu</a>
+                    @if (!u.LaToi)
+                    {
+                        <form asp-action="Khoa" asp-route-id="@u.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('@(u.BiKhoa ? "Mở khóa" : "Khóa") tài khoản này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-warning">@(u.BiKhoa ? "Mở khóa" : "Khóa")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Không có tài khoản phù hợp.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = 1; p <= Model.TongTrang; p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

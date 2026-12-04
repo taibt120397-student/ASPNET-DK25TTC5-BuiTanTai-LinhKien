@@ -1,0 +1,13 @@
+@model LinhKien.ViewModels.DanhGiaTomTatVM
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+<a href="#danh-gia" class="text-decoration-none small d-inline-flex align-items-center gap-2 mb-2 text-dark">
+    @if (Model.Tong == 0)
+    {
+        <span class="text-muted">Chưa có đánh giá</span>
+    }
+    else
+    {
+        <span class="stars" style="--pct:@Model.PhanTramSao" aria-hidden="true"><i></i></span>
+        <span><strong>@Model.TrungBinhText</strong>/5 · @Model.Tong đánh giá</span>
+    }
+</a>

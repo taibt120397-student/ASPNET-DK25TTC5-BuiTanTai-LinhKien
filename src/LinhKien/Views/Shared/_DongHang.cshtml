@@ -1,0 +1,45 @@
+@* Bảng chọn sản phẩm dùng chung cho lập báo giá và lên đơn thay khách. Cần nằm trong <form> có các ô GiamGia, PhiVanChuyen.
+   Trình duyệt giữ danh sách trong biến JavaScript và ghi ra ô ẩn DongJson khi bấm gửi (xem wwwroot/js/ban-hang.js). *@
+@using LinhKien.ViewModels
+@model DonThayKhachVM
+@{
+    var kiemTonCung = (bool)(ViewData["KiemTonCung"] ?? false);     // true: lên đơn (không đủ tồn thì không tạo được đơn)
+}
+<input type="hidden" id="DongJson" name="DongJson" value="@Model.DongJson" />
+
+<div id="ban-hang"
+     data-tim-url="@Url.Action("TimSanPham", "LenDon")"
+     data-phi-co-dinh="@Model.PhiCoDinh.ToString("0")"
+     data-nguong="@Model.NguongMienPhi.ToString("0")"
+     data-kiem-ton="@(kiemTonCung ? "true" : "false")">
+
+    <label class="form-label fw-semibold" for="bh-tim">Sản phẩm</label>
+    <div class="position-relative mb-2">
+        <input id="bh-tim" type="search" class="form-control" autocomplete="off"
+               placeholder="Gõ ít nhất 2 ký tự của mã hoặc tên linh kiện rồi chọn..." />
+        <div id="bh-ketqua" class="list-group position-absolute w-100 shadow-sm" style="z-index:1050; display:none; max-height:320px; overflow:auto"></div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-1">
+            <thead class="table-light">
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th class="text-center" style="width:70px">Tồn</th>
+                    <th class="text-end" style="width:150px">Đơn giá (₫)</th>
+                    <th class="text-center" style="width:100px">Số lượng</th>
+                    <th class="text-end" style="width:140px">Thành tiền</th>
+                    <th style="width:44px"></th>
+                </tr>
+            </thead>
+            <tbody id="bh-dong"></tbody>
+            <tfoot>
+                <tr><td colspan="4" class="text-end">Tiền hàng</td><td class="text-end" id="bh-tien-hang">0 ₫</td><td></td></tr>
+                <tr><td colspan="4" class="text-end">Giảm giá</td><td class="text-end text-danger" id="bh-giam">0 ₫</td><td></td></tr>
+                <tr><td colspan="4" class="text-end">Phí vận chuyển</td><td class="text-end" id="bh-phi">0 ₫</td><td></td></tr>
+                <tr class="fw-bold"><td colspan="4" class="text-end">Tổng cộng</td><td class="text-end" id="bh-tong">0 ₫</td><td></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    <div id="bh-loi" class="text-danger small mb-2" role="alert"></div>
+</div>

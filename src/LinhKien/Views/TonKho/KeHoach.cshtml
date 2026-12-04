@@ -1,0 +1,89 @@
+@using LinhKien.Models
+@model LinhKien.ViewModels.LichThangVM
+@{
+    ViewData["Title"] = "Kế hoạch nhập hàng";
+    string[] thu = { "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật" };
+    var homNay = DateTime.Today;
+    var cacTrangThai = new[] { TrangThaiNhapHang.ChoThuMua, TrangThaiNhapHang.ThuMuaXacNhan, TrangThaiNhapHang.DaMua, TrangThaiNhapHang.CanDieuChinh, TrangThaiNhapHang.DaNhapKho, TrangThaiNhapHang.TuChoi };
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Kế hoạch nhập hàng</h1>
+    <div class="d-flex gap-2">
+        @if (Model.CoTheTaoYeuCau) { <a class="btn btn-primary" asp-action="Tao">+ Tạo yêu cầu nhập hàng</a> }
+        <a class="btn btn-outline-secondary" asp-action="DanhSach">Danh sách yêu cầu</a>
+        <a class="btn btn-outline-secondary" asp-action="Index">Tồn kho</a>
+    </div>
+</div>
+<partial name="_ThongBao" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="KeHoach" asp-route-nam="@Model.ThangTruoc.Year" asp-route-thang="@Model.ThangTruoc.Month" asp-route-xem="@Model.Xem" aria-label="Tháng trước">‹</a>
+        <strong class="fs-5">Tháng @Model.Thang/@Model.Nam</strong>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="KeHoach" asp-route-nam="@Model.ThangSau.Year" asp-route-thang="@Model.ThangSau.Month" asp-route-xem="@Model.Xem" aria-label="Tháng sau">›</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="KeHoach" asp-route-xem="@Model.Xem">Tháng này</a>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Cách xem">
+        <a class="btn @(Model.Xem == "can" ? "btn-primary" : "btn-outline-primary")" asp-action="KeHoach" asp-route-nam="@Model.Nam" asp-route-thang="@Model.Thang" asp-route-xem="can">Theo ngày cần có hàng</a>
+        <a class="btn @(Model.Xem == "dat" ? "btn-primary" : "btn-outline-primary")" asp-action="KeHoach" asp-route-nam="@Model.Nam" asp-route-thang="@Model.Thang" asp-route-xem="dat">Theo ngày đặt</a>
+    </div>
+</div>
+
+<div class="small mb-2">
+    @foreach (var t in cacTrangThai)
+    {
+        <span class="me-3"><span class="legend-dot tt-@TrangThaiNhapHang.Mau(t)"></span>@TrangThaiNhapHang.Ten(t)</span>
+    }
+</div>
+
+<div class="table-responsive mb-4">
+    <table class="cal">
+        <thead><tr>@foreach (var t in thu) { <th>@t</th> }</tr></thead>
+        <tbody>
+        @foreach (var tuan in Model.Tuan)
+        {
+            <tr>
+            @for (var i = 0; i < tuan.Count; i++)
+            {
+                var ngay = tuan[i];
+                <td class="@(ngay.TrongThang ? "" : "out") @(ngay.LaHomNay ? "today" : "") @(i >= 5 ? "cuoituan" : "")">
+                    <div class="daynum">@ngay.Ngay.Day</div>
+                    @foreach (var it in ngay.Items.Take(3))
+                    {
+                        <a class="chip-yc chip-@TrangThaiNhapHang.Mau(it.TrangThai)" asp-action="ChiTiet" asp-route-id="@it.Id"
+                           title="@it.MaYeuCau: @it.TenSP × @it.SoLuongMuon · @TrangThaiNhapHang.Ten(it.TrangThai)">@it.MaSP × @it.SoLuongMuon</a>
+                    }
+                    @if (ngay.Items.Count > 3) { <div class="more">+@(ngay.Items.Count - 3) yêu cầu nữa</div> }
+                </td>
+            }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="h5">Yêu cầu trong tháng (@Model.TrongThangRows.Count)</h2>
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr><th>Mã yêu cầu</th><th>Sản phẩm</th><th class="text-center">SL mong muốn</th><th>Thời gian đặt</th><th>Cần có hàng</th><th>Người đặt</th><th>Trạng thái</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.TrongThangRows)
+        {
+            <tr>
+                <td><a asp-action="ChiTiet" asp-route-id="@r.Id"><span class="ma-sp">@r.MaYeuCau</span></a></td>
+                <td><span class="ma-sp">@r.MaSP</span> @r.TenSP</td>
+                <td class="text-center">@r.SoLuongMuon</td>
+                <td class="small text-nowrap">@r.ThoiGianDat.ToString("dd/MM/yyyy HH:mm")</td>
+                <td class="small text-nowrap @(r.TreHan ? "text-danger fw-semibold" : "")">@r.NgayCanCoHang.ToString("dd/MM/yyyy")@(r.TreHan ? " (trễ)" : "")</td>
+                <td class="small">@r.NguoiDat</td>
+                <td><span class="badge-tt tt-@TrangThaiNhapHang.Mau(r.TrangThai)">@TrangThaiNhapHang.Ten(r.TrangThai)</span></td>
+            </tr>
+        }
+        @if (!Model.TrongThangRows.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có yêu cầu nhập hàng nào trong tháng này.</td></tr> }
+        </tbody>
+    </table>
+</div>

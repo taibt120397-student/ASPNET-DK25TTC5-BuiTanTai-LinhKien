@@ -1,0 +1,53 @@
+@using LinhKien.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model TaoYeuCauVM
+@{
+    ViewData["Title"] = "Tạo yêu cầu nhập hàng";
+    var ds = (List<SelectListItem>)ViewBag.SanPham;
+    var info = ViewBag.Info as TonKhoRow;
+}
+<h1 class="h3 mb-1">Tạo yêu cầu nhập hàng</h1>
+<p class="text-muted">Yêu cầu sẽ được gửi tới bộ phận <strong>Thu mua</strong> kèm thông báo. Sau khi Thu mua mua xong, bạn xác nhận nhận hàng thì tồn kho mới tăng.</p>
+
+<form asp-action="Tao" method="post" class="col-lg-7 p-0">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="SanPhamId" class="form-label"></label>
+        <select asp-for="SanPhamId" asp-items="ds" class="form-select"><option value="">— Chọn sản phẩm (tồn thấp xếp trước) —</option></select>
+        <span asp-validation-for="SanPhamId" class="text-danger"></span>
+    </div>
+
+    @if (info != null)
+    {
+        <div class="alert alert-light border small">
+            <strong>@info.MaSP – @info.TenSP</strong>: đang tồn <strong>@info.SoLuongTon</strong>, mức tối thiểu <strong>@info.MucTonToiThieu</strong>
+            @if (info.SoYeuCauDangXuLy > 0) { <span>, đã có <strong>@info.SoYeuCauDangXuLy</strong> yêu cầu đang xử lý (tổng @info.SoLuongDangDat cái).</span> }
+            <div class="text-muted mt-1">Số lượng gợi ý bên dưới đủ để tồn đạt gấp đôi mức tối thiểu, đã trừ số đang đặt.</div>
+        </div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="SoLuongMuon" class="form-label"></label>
+            <input asp-for="SoLuongMuon" type="number" min="1" class="form-control" />
+            <span asp-validation-for="SoLuongMuon" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="NgayCanCoHang" class="form-label"></label>
+            <input asp-for="NgayCanCoHang" type="date" asp-format="{0:yyyy-MM-dd}" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+            <span asp-validation-for="NgayCanCoHang" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="GhiChu" class="form-label"></label>
+        <textarea asp-for="GhiChu" rows="3" class="form-control" placeholder="Ví dụ: ưu tiên hàng chính hãng, cần gấp cho đơn lớn"></textarea>
+        <span asp-validation-for="GhiChu" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Gửi yêu cầu tới thu mua</button>
+    <a asp-action="DanhSach" class="btn btn-outline-secondary">Hủy</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

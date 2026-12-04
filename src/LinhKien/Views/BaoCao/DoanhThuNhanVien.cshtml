@@ -1,0 +1,60 @@
+@using LinhKien.Helpers
+@model LinhKien.ViewModels.DoanhThuNhanVienVM
+@{
+    ViewData["Title"] = "Doanh thu theo nhân viên";
+    ViewData["Tab"] = "nhanvien";
+    string Mau(string kq) => kq == "Đạt" ? "text-bg-success" : kq == "Không đạt" ? "text-bg-danger" : "text-bg-light border";
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<h1 class="h3 mb-3">Báo cáo</h1>
+<partial name="_BaoCaoTabs" />
+<partial name="_ThongBao" />
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-0" for="thang">Tháng</label>
+        <select id="thang" name="thang" class="form-select">
+            @for (var m = 1; m <= 12; m++) { <option value="@m" selected="@(Model.Thang == m)">Tháng @m</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0" for="nam">Năm</label><input type="number" id="nam" name="nam" value="@Model.Nam" min="2000" max="2100" class="form-control" /></div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Xem</button>
+        <a class="btn btn-outline-secondary" asp-action="XuatDoanhThuNhanVien" asp-route-nam="@Model.Nam" asp-route-thang="@Model.Thang">Xuất Excel</a>
+        <a class="btn btn-outline-secondary" asp-controller="QuanLyKpi" asp-action="Index" asp-route-nam="@Model.Nam" asp-route-thang="@Model.Thang">Đặt KPI</a>
+    </div>
+</form>
+
+<div class="small text-muted mb-2">Doanh thu của đơn hoàn thành, tính cho <strong>nhân viên kinh doanh đã xác nhận (hoặc lên) đơn</strong>.
+    Đơn xác nhận trước khi có chức năng này và không tra lại được người xác nhận sẽ nằm ở dòng "Chưa gán nhân viên".</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light"><tr><th>Nhân viên</th><th class="text-end">Số đơn</th><th class="text-end">Doanh thu</th><th class="text-end">KPI tháng</th><th class="text-end">% đạt</th><th>Kết quả</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td>@r.Ten</td>
+                <td class="text-end">@r.SoDon</td>
+                <td class="text-end text-nowrap">@r.DoanhThu.Vnd()</td>
+                <td class="text-end text-nowrap">@(r.Kpi.HasValue ? r.Kpi.Value.Vnd() : "—")</td>
+                <td class="text-end">@(r.PhanTramDat.HasValue ? r.PhanTramDat + "%" : "—")</td>
+                <td>@if (r.NhanVienId != null) { <span class="badge @Mau(r.KetQua)">@r.KetQua</span> }</td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có đơn hoàn thành trong tháng này.</td></tr> }
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td>@Model.CuaHang.Ten</td>
+                <td class="text-end">@Model.CuaHang.SoDon</td>
+                <td class="text-end text-nowrap">@Model.CuaHang.DoanhThu.Vnd()</td>
+                <td class="text-end text-nowrap">@(Model.CuaHang.Kpi.HasValue ? Model.CuaHang.Kpi.Value.Vnd() : "—")</td>
+                <td class="text-end">@(Model.CuaHang.PhanTramDat.HasValue ? Model.CuaHang.PhanTramDat + "%" : "—")</td>
+                <td><span class="badge @Mau(Model.CuaHang.KetQua)">@Model.CuaHang.KetQua</span></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

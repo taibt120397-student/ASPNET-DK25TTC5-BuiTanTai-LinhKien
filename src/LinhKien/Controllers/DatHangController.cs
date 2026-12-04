@@ -23,13 +23,15 @@ public class DatHangController : Controller
     private readonly IGioHangService _gio;
     private readonly IDonHangService _don;
     private readonly CuaHangOptions _opt;
+    private readonly IHoaDonService _hd;
 
-    public DatHangController(AppDbContext db, IGioHangService gio, IDonHangService don, IOptions<CuaHangOptions> opt)
+    public DatHangController(AppDbContext db, IGioHangService gio, IDonHangService don, IOptions<CuaHangOptions> opt, IHoaDonService hd)
     {
         _db = db;
         _gio = gio;
         _don = don;
         _opt = opt.Value;
+        _hd = hd;
     }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -81,6 +83,22 @@ public class DatHangController : Controller
         if (form.PhuongThucThanhToan != PhuongThucThanhToan.COD && form.PhuongThucThanhToan != PhuongThucThanhToan.ChuyenKhoan)
             ModelState.AddModelError(nameof(form.PhuongThucThanhToan), "Chọn phương thức thanh toán.");
 
+        // 2b. Thông tin xuất hóa đơn (nếu khách tick yêu cầu): kiểm tra TRƯỚC khi tạo đơn
+        HoaDonFormVM? hoaDon = null;
+        if (form.YeuCauHoaDon)
+        {
+            hoaDon = new HoaDonFormVM { TenDonVi = form.TenDonVi, MaSoThue = form.MaSoThue, DiaChiDonVi = form.DiaChiDonVi, EmailNhan = form.EmailNhanHoaDon };
+            var loiHd = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                hoaDon, new System.ComponentModel.DataAnnotations.ValidationContext(hoaDon), loiHd, true);
+            foreach (var l in loiHd)
+            {
+                var truong = l.MemberNames.FirstOrDefault();
+                ModelState.AddModelError(truong == nameof(HoaDonFormVM.EmailNhan) ? nameof(form.EmailNhanHoaDon) : truong ?? "",
+                    l.ErrorMessage ?? "Thông tin hóa đơn không hợp lệ.");
+            }
+        }
+
         if (!ModelState.IsValid)
             return View(await DungTrangAsync(form, gio, diaChis));
 
@@ -91,6 +109,12 @@ public class DatHangController : Controller
         {
             if (form.DiaChiId == 0 && form.LuuDiaChi)
                 await LuuDiaChiMoiAsync(ten, dienThoai, diaChi);
+
+            if (hoaDon != null)
+            {
+                var kqHd = await _hd.LuuYeuCauAsync(kq.DonHangId!.Value, UserId, false, hoaDon);
+                if (!kqHd.Ok) TempData["Loi"] = "Đơn đã đặt thành công nhưng chưa ghi nhận được thông tin hóa đơn: " + kqHd.ThongBao;
+            }
 
             TempData["ThongBao"] = $"Đặt hàng thành công. Mã đơn của bạn là {kq.MaDon}.";
             return RedirectToAction("ChiTietDon", "TaiKhoan", new { id = kq.DonHangId });

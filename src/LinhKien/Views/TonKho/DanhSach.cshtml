@@ -1,0 +1,78 @@
+@using LinhKien.Models
+@model LinhKien.ViewModels.YeuCauListVM
+@{
+    ViewData["Title"] = "Yêu cầu nhập hàng";
+    var coViec = User.IsInRole("Admin") || User.IsInRole("ThuMua") || User.IsInRole("KiemKho");
+    var tabs = new (string? Ma, string Ten)[]
+    {
+        (null, "Tất cả"), ("dangxuly", "Đang xử lý"), (TrangThaiNhapHang.ChoThuMua, "Chờ thu mua"), (TrangThaiNhapHang.DaMua, "Chờ nhận hàng"),
+        (TrangThaiNhapHang.CanDieuChinh, "Bị trả lại"), (TrangThaiNhapHang.DaNhapKho, "Đã nhập kho"), (TrangThaiNhapHang.TuChoi, "Bị từ chối"), (TrangThaiNhapHang.DaHuy, "Đã hủy")
+    };
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Yêu cầu nhập hàng <small class="text-muted fs-6">(@Model.TongSo)</small></h1>
+    <div class="d-flex gap-2">
+        @if (Model.CoTheTaoYeuCau) { <a class="btn btn-primary" asp-action="Tao">+ Tạo yêu cầu nhập hàng</a> }
+        <a class="btn btn-outline-secondary" asp-action="KeHoach">Xem lịch</a>
+    </div>
+</div>
+<partial name="_ThongBao" />
+
+<ul class="nav nav-pills mb-3 flex-wrap gap-1">
+    @if (coViec)
+    {
+        <li class="nav-item">
+            <a class="nav-link py-1 @(Model.TrangThai == "canxuly" ? "active" : "")" href="@Model.Link(1, "canxuly")">Cần tôi xử lý
+                @if (Model.SoCanXuLy > 0) { <span class="badge rounded-pill text-bg-danger ms-1">@Model.SoCanXuLy</span> }</a>
+        </li>
+    }
+    @foreach (var t in tabs)
+    {
+        <li class="nav-item"><a class="nav-link py-1 @(Model.TrangThai == t.Ma ? "active" : "")" href="@Model.Link(1, t.Ma)">@t.Ten</a></li>
+    }
+</ul>
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+    <div class="col-md-5"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Mã yêu cầu, mã hoặc tên sản phẩm" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Tìm</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr><th>Mã yêu cầu</th><th>Sản phẩm</th><th class="text-center">SL muốn</th><th>Cần có hàng</th><th>Người đặt</th><th>Trạng thái</th><th>Cập nhật</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td><a asp-action="ChiTiet" asp-route-id="@r.Id"><span class="ma-sp">@r.MaYeuCau</span></a></td>
+                <td><span class="ma-sp">@r.MaSP</span> @r.TenSP</td>
+                <td class="text-center">@r.SoLuongMuon</td>
+                <td class="small text-nowrap @(r.TreHan ? "text-danger fw-semibold" : "")">@r.NgayCanCoHang.ToString("dd/MM/yyyy")@(r.TreHan ? " (trễ)" : "")</td>
+                <td class="small">@r.NguoiDat</td>
+                <td><span class="badge-tt tt-@TrangThaiNhapHang.Mau(r.TrangThai)">@TrangThaiNhapHang.Ten(r.TrangThai)</span></td>
+                <td class="small text-muted text-nowrap">@r.NgayCapNhat.ToString("dd/MM HH:mm")</td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có yêu cầu nào.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = 1; p <= Model.TongTrang; p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

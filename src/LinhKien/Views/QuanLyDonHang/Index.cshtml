@@ -36,7 +36,7 @@
 <div class="table-responsive">
     <table class="table table-hover align-middle">
         <thead class="table-light">
-            <tr><th>Mã đơn</th><th>Ngày đặt</th><th>Người nhận</th><th class="text-center">SL</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th>Thanh toán</th></tr>
+            <tr><th>Mã đơn</th><th>Ngày đặt</th><th>Người nhận</th><th>NV phụ trách</th><th class="text-center">SL</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th>Thanh toán</th></tr>
         </thead>
         <tbody>
         @foreach (var d in Model.Rows)
@@ -45,6 +45,7 @@
                 <td><a asp-action="ChiTiet" asp-route-id="@d.Id" class="fw-semibold"><span class="ma-sp">@d.MaDon</span></a></td>
                 <td class="text-nowrap">@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
                 <td>@d.TenNguoiNhan<div class="small text-muted">@d.DienThoai</div></td>
+                <td class="small">@(d.NhanVienTen ?? "—")</td>
                 <td class="text-center">@d.SoMon</td>
                 <td class="text-end text-nowrap fw-semibold">@d.TongTien.Vnd()</td>
                 <td><span class="badge @DonHangHelper.Badge(d.TrangThai)">@DonHangHelper.TenTrangThai(d.TrangThai)</span></td>
@@ -54,7 +55,7 @@
         }
         @if (!Model.Rows.Any())
         {
-            <tr><td colspan="7" class="text-center text-muted py-4">Không có đơn hàng phù hợp.</td></tr>
+            <tr><td colspan="8" class="text-center text-muted py-4">Không có đơn hàng phù hợp.</td></tr>
         }
         </tbody>
     </table>

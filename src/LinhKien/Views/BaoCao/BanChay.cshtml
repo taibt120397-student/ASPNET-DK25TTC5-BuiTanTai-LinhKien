@@ -1,0 +1,35 @@
+@using LinhKien.Helpers
+@model List<LinhKien.ViewModels.BanChayDto>
+@{
+    ViewData["Title"] = "Sản phẩm bán chạy";
+    ViewData["Tab"] = "banchay";
+    var max = Model.Any() ? Model.Max(x => x.SoLuongBan) : 1;
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<h1 class="h3 mb-3">Báo cáo</h1>
+<partial name="_BaoCaoTabs" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Xếp hạng sản phẩm theo số lượng đã bán, tính từ các đơn hoàn thành. Doanh số là tiền hàng trước khi trừ giảm giá.</div>
+    <a class="btn btn-outline-secondary" asp-action="XuatBanChay">Xuất Excel</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light"><tr><th>Hạng</th><th>Sản phẩm</th><th style="min-width:140px"></th><th class="text-end">Số lượng bán</th><th class="text-end">Doanh số</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td class="fw-bold">@s.XepHang</td>
+                <td><span class="ma-sp">@s.MaSP</span> @s.TenSP</td>
+                <td><div class="rank-bar"><span style="width:@((int)Math.Round(s.SoLuongBan * 100.0 / max))%"></span></div></td>
+                <td class="text-end">@s.SoLuongBan</td>
+                <td class="text-end text-nowrap">@s.DoanhSo.Vnd()</td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có đơn hoàn thành nào.</td></tr> }
+        </tbody>
+    </table>
+</div>

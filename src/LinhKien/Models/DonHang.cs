@@ -32,5 +32,10 @@ public class DonHang
     public decimal TongTien { get; set; }
     public string? GhiChu { get; set; }
 
+    /// <summary>Nhân viên kinh doanh phụ trách: người xác nhận đơn (hoặc lên đơn cho khách). Doanh thu theo nhân viên tính theo cột này.</summary>
+    [StringLength(450)]
+    public string? NhanVienId { get; set; }
+    public DateTime? NgayXacNhan { get; set; }
+
     public ICollection<ChiTietDonHang> ChiTiets { get; set; } = new List<ChiTietDonHang>();
 }

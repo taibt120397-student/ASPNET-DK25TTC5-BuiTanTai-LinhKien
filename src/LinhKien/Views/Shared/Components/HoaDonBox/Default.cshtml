@@ -1,0 +1,89 @@
+@using LinhKien.Helpers
+@model LinhKien.ViewModels.HoaDonBoxVM
+@{
+    var hd = Model.HoaDon;
+    var duocSua = !Model.DonDaHuy && (hd == null || !hd.DaXuat);
+    var ctl = Model.LaNhanVien ? "QuanLyHoaDon" : "HoaDon";
+    var act = Model.LaNhanVien ? "Luu" : "YeuCau";
+}
+@if (!(Model.DonDaHuy && hd == null))
+{
+    <link rel="stylesheet" href="~/css/don-hang.css" asp-append-version="true" />
+    <div class="summary-box mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 mb-0">Hóa đơn (xuất cho đơn vị / công ty)</h2>
+            @if (hd == null) { <span class="badge text-bg-light border">Chưa yêu cầu</span> }
+            else if (hd.DaXuat) { <span class="badge text-bg-success">Đã xuất</span> }
+            else { <span class="badge text-bg-warning">Chờ xuất</span> }
+        </div>
+
+        @if (hd != null)
+        {
+            <dl class="row small mb-2">
+                <dt class="col-sm-4 fw-normal text-muted">Đơn vị</dt><dd class="col-sm-8">@hd.TenDonVi</dd>
+                <dt class="col-sm-4 fw-normal text-muted">Mã số thuế</dt><dd class="col-sm-8"><span class="ma-sp">@hd.MaSoThue</span></dd>
+                <dt class="col-sm-4 fw-normal text-muted">Địa chỉ</dt><dd class="col-sm-8">@hd.DiaChiDonVi</dd>
+                <dt class="col-sm-4 fw-normal text-muted">Email nhận</dt><dd class="col-sm-8">@hd.EmailNhan</dd>
+                <dt class="col-sm-4 fw-normal text-muted">Yêu cầu lúc</dt><dd class="col-sm-8">@hd.NgayYeuCau.ToString("HH:mm dd/MM/yyyy")</dd>
+                @if (hd.DaXuat)
+                {
+                    <dt class="col-sm-4 fw-normal text-muted">Số hóa đơn</dt><dd class="col-sm-8"><strong class="ma-sp">@hd.SoHoaDon</strong> · xuất @hd.NgayXuat?.ToString("HH:mm dd/MM/yyyy")</dd>
+                }
+            </dl>
+        }
+
+        <div class="d-flex flex-wrap gap-2 mb-1">
+            @if (hd != null && hd.DaXuat)
+            {
+                if (Model.LaNhanVien)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="QuanLyHoaDon" asp-action="In" asp-route-donHangId="@Model.DonHangId" target="_blank" rel="noopener">Xem / in hóa đơn</a>
+                }
+                else
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="HoaDon" asp-action="Xem" asp-route-donHangId="@Model.DonHangId" target="_blank" rel="noopener">Xem / in hóa đơn</a>
+                }
+            }
+            @if (Model.LaNhanVien && hd != null && !hd.DaXuat)
+            {
+                <form asp-controller="QuanLyHoaDon" asp-action="Xuat" asp-route-donHangId="@Model.DonHangId" method="post"
+                      onsubmit="return confirm('Xuất hóa đơn cho đơn này? Hóa đơn đã xuất sẽ không sửa được.');">
+                    <button type="submit" class="btn btn-sm btn-primary" disabled="@(!Model.DonHoanThanh)">Xuất hóa đơn</button>
+                </form>
+                @if (!Model.DonHoanThanh)
+                {
+                    <span class="small text-muted align-self-center">Chỉ xuất khi đơn đã hoàn thành.</span>
+                }
+            }
+        </div>
+
+        @if (duocSua)
+        {
+            <details class="mt-2">
+                <summary class="small">@(hd == null ? "Yêu cầu xuất hóa đơn" : "Sửa thông tin xuất hóa đơn")</summary>
+                <form asp-controller="@ctl" asp-action="@act" asp-route-donHangId="@Model.DonHangId" method="post" class="mt-2">
+                    <div class="row g-2">
+                        <div class="col-md-8">
+                            <label class="form-label small mb-0">Tên đơn vị / công ty</label>
+                            <input class="form-control form-control-sm" name="TenDonVi" value="@Model.Form.TenDonVi" maxlength="200" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-0">Mã số thuế</label>
+                            <input class="form-control form-control-sm" name="MaSoThue" value="@Model.Form.MaSoThue" maxlength="14" inputmode="numeric" required
+                                   pattern="\d{10}(-\d{3})?" title="10 chữ số hoặc 13 số dạng 0123456789-001" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-0">Địa chỉ đơn vị</label>
+                            <input class="form-control form-control-sm" name="DiaChiDonVi" value="@Model.Form.DiaChiDonVi" maxlength="300" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-0">Email nhận hóa đơn</label>
+                            <input class="form-control form-control-sm" type="email" name="EmailNhan" value="@Model.Form.EmailNhan" maxlength="150" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary mt-2">Lưu thông tin</button>
+                </form>
+            </details>
+        }
+    </div>
+}

@@ -96,6 +96,38 @@
             <!-- ===== 3. Ghi chú ===== -->
             <h2 class="h5">3. Ghi chú</h2>
             <textarea class="form-control mb-3" name="GhiChu" rows="2" maxlength="500" placeholder="Ví dụ: giao giờ hành chính">@f.GhiChu</textarea>
+
+            <!-- ===== 4. Hóa đơn ===== -->
+            <h2 class="h5">4. Xuất hóa đơn cho công ty (tùy chọn)</h2>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="YeuCauHoaDon" name="YeuCauHoaDon" value="true" @(f.YeuCauHoaDon ? "checked" : null) />
+                <label class="form-check-label" for="YeuCauHoaDon">Tôi cần xuất hóa đơn cho đơn vị / công ty</label>
+            </div>
+            <div id="panelHoaDon" class="border rounded p-3 mb-4 bg-white @(f.YeuCauHoaDon ? "" : "d-none")">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="TenDonVi">Tên đơn vị / công ty</label>
+                        <input class="form-control" id="TenDonVi" name="TenDonVi" value="@f.TenDonVi" maxlength="200" />
+                        @Html.ValidationMessage("TenDonVi", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="MaSoThue">Mã số thuế</label>
+                        <input class="form-control" id="MaSoThue" name="MaSoThue" value="@f.MaSoThue" maxlength="14" inputmode="numeric" />
+                        @Html.ValidationMessage("MaSoThue", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="DiaChiDonVi">Địa chỉ đơn vị</label>
+                        <input class="form-control" id="DiaChiDonVi" name="DiaChiDonVi" value="@f.DiaChiDonVi" maxlength="300" />
+                        @Html.ValidationMessage("DiaChiDonVi", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="EmailNhanHoaDon">Email nhận hóa đơn</label>
+                        <input class="form-control" type="email" id="EmailNhanHoaDon" name="EmailNhanHoaDon" value="@f.EmailNhanHoaDon" maxlength="150" />
+                        @Html.ValidationMessage("EmailNhanHoaDon", new { @class = "text-danger" })
+                    </div>
+                </div>
+                <div class="form-text mt-2">Hóa đơn được xuất sau khi đơn hàng hoàn thành.</div>
+            </div>
         </div>
 
         <!-- ===== Tóm tắt đơn ===== -->
@@ -174,6 +206,10 @@
                         tb.className = 'small mb-2 ' + (d.maHopLe ? 'text-success' : 'text-danger');
                     })
                     .catch(function () { tb.textContent = 'Không kiểm tra được mã, vui lòng thử lại.'; tb.className = 'small mb-2 text-danger'; });
+            });
+
+            document.getElementById('YeuCauHoaDon').addEventListener('change', function () {
+                document.getElementById('panelHoaDon').classList.toggle('d-none', !this.checked);
             });
 
             // Chống bấm đặt hàng hai lần

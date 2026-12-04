@@ -1,0 +1,138 @@
+@using LinhKien.Helpers
+@using LinhKien.Models
+@model LinhKien.ViewModels.BaoGiaChiTietVM
+@{
+    var b = Model.Bg;
+    ViewData["Title"] = "Báo giá " + b.MaBaoGia;
+    var chuaChuyen = b.TrangThai is TrangThaiBaoGia.DaGui or TrangThaiBaoGia.DaChapNhan;
+    var coCanhBao = Model.Dong.Any(d => d.NgungBan || d.SoLuong > d.SoLuongTon);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><span class="ma-sp">@b.MaBaoGia</span>
+        <span class="badge fs-6 @TrangThaiBaoGia.Badge(b.TrangThai, b.HetHan)">@TrangThaiBaoGia.Ten(b.TrangThai, b.HetHan)</span></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Danh sách</a>
+</div>
+<partial name="_ThongBao" />
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h6">Khách hàng</h2>
+            <div class="fw-semibold">@b.TenKhach</div>
+            <div>@b.DienThoai @if (!string.IsNullOrEmpty(b.Email)) { <span class="text-muted">· @b.Email</span> }</div>
+            @if (!string.IsNullOrEmpty(b.DiaChi)) { <div class="text-muted">@b.DiaChi</div> }
+        </div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100"><div class="card-body small">
+            <h2 class="h6">Thông tin báo giá</h2>
+            <div>Nhân viên lập: <strong>@(b.NhanVien ?? "—")</strong></div>
+            <div>Ngày lập: @b.NgayLap.ToString("dd/MM/yyyy HH:mm")</div>
+            <div>Hạn hiệu lực: <strong class="@(b.HetHan ? "text-danger" : "")">@b.HanHieuLuc.ToString("dd/MM/yyyy")</strong>@if (b.HetHan) { <span class="text-danger"> (đã hết hạn)</span> }</div>
+            @if (b.NgayGui.HasValue) { <div>Ngày gửi khách: @b.NgayGui.Value.ToString("dd/MM/yyyy HH:mm")</div> }
+            @if (b.NgayPhanHoi.HasValue) { <div>Ngày khách phản hồi: @b.NgayPhanHoi.Value.ToString("dd/MM/yyyy HH:mm")</div> }
+            @if (!string.IsNullOrEmpty(b.LyDoTuChoi)) { <div>Lý do từ chối: <em>@b.LyDoTuChoi</em></div> }
+            @if (b.DonHangId.HasValue) { <div>Đơn hàng: <a asp-controller="QuanLyDonHang" asp-action="ChiTiet" asp-route-id="@b.DonHangId" class="fw-semibold">@b.MaDon</a></div> }
+            @if (!string.IsNullOrEmpty(b.GhiChu)) { <div class="mt-1">Ghi chú: @b.GhiChu</div> }
+        </div></div>
+    </div>
+</div>
+
+@if (coCanhBao && chuaChuyen)
+{
+    <div class="alert alert-warning py-2 small">Một số dòng có số lượng lớn hơn tồn kho hiện tại hoặc sản phẩm đã ngừng bán. Báo giá không giữ hàng, hãy kiểm tra trước khi chuyển thành đơn.</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead class="table-light">
+            <tr><th>Sản phẩm</th><th class="text-center">SL</th><th class="text-end">Đơn giá báo</th><th class="text-end">Giá hiện tại</th><th class="text-center">Tồn</th><th class="text-end">Thành tiền</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var d in Model.Dong)
+        {
+            <tr>
+                <td><span class="ma-sp fw-semibold">@d.MaSP</span> @d.TenSP @if (d.NgungBan) { <span class="badge text-bg-secondary">Ngừng bán</span> }</td>
+                <td class="text-center">@d.SoLuong</td>
+                <td class="text-end">@d.DonGia.Vnd()</td>
+                <td class="text-end @(d.GiaHienTai != d.DonGia ? "text-warning fw-semibold" : "text-muted")">@d.GiaHienTai.Vnd()</td>
+                <td class="text-center @(d.SoLuong > d.SoLuongTon ? "text-danger fw-bold" : "text-muted")">@d.SoLuongTon</td>
+                <td class="text-end">@d.ThanhTien.Vnd()</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="5" class="text-end">Tiền hàng</td><td class="text-end">@b.TienHang.Vnd()</td></tr>
+            <tr><td colspan="5" class="text-end">Giảm giá</td><td class="text-end text-danger">@(b.GiamGia > 0 ? "-" + b.GiamGia.Vnd() : "0 ₫")</td></tr>
+            <tr><td colspan="5" class="text-end">Phí vận chuyển</td><td class="text-end">@(b.PhiVanChuyen == 0 ? "Miễn phí" : b.PhiVanChuyen.Vnd())</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">Tổng cộng</td><td class="text-end">@b.TongTien.Vnd()</td></tr>
+        </tfoot>
+    </table>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="In" asp-route-id="@b.Id" target="_blank" rel="noopener" class="btn btn-outline-secondary">In báo giá</a>
+
+    @if (b.TrangThai == TrangThaiBaoGia.Nhap)
+    {
+        <a asp-action="Sua" asp-route-id="@b.Id" class="btn btn-outline-primary">Sửa</a>
+        <form asp-action="Gui" asp-route-id="@b.Id" method="post" class="d-inline">
+            <button class="btn btn-primary" type="submit">Gửi khách</button>
+        </form>
+    }
+
+    @if (b.TrangThai == TrangThaiBaoGia.DaGui && !b.HetHan)
+    {
+        <form asp-action="ChapNhan" asp-route-id="@b.Id" method="post" class="d-inline">
+            <button class="btn btn-success" type="submit">Khách chấp nhận</button>
+        </form>
+    }
+
+    @if (b.ChuyenDonDuoc)
+    {
+        <a asp-action="ChuyenDon" asp-route-id="@b.Id" class="btn btn-success">Chuyển thành đơn hàng</a>
+    }
+
+    @if (b.TrangThai is TrangThaiBaoGia.DaGui or TrangThaiBaoGia.DaChapNhan or TrangThaiBaoGia.TuChoi)
+    {
+        <form asp-action="MoLai" asp-route-id="@b.Id" method="post" class="d-inline"
+              onsubmit="return confirm('Đưa báo giá về Nháp để sửa? Phản hồi của khách (nếu có) sẽ bị xóa.');">
+            <button class="btn btn-outline-secondary" type="submit">Mở lại để sửa</button>
+        </form>
+    }
+
+    @if (b.TrangThai is TrangThaiBaoGia.Nhap or TrangThaiBaoGia.TuChoi)
+    {
+        <form asp-action="Xoa" asp-route-id="@b.Id" method="post" class="d-inline"
+              onsubmit="return confirm('Xóa báo giá @(b.MaBaoGia)? Không hoàn tác được.');">
+            <button class="btn btn-outline-danger" type="submit">Xóa</button>
+        </form>
+    }
+</div>
+
+@if (chuaChuyen)
+{
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Gia hạn hiệu lực</h2>
+                <form asp-action="GiaHan" asp-route-id="@b.Id" method="post" class="d-flex gap-2">
+                    <input type="date" name="hanMoi" class="form-control" required
+                           value="@((b.HanHieuLuc < DateTime.Today ? DateTime.Today.AddDays(7) : b.HanHieuLuc.AddDays(7)).ToString("yyyy-MM-dd"))"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddDays(365).ToString("yyyy-MM-dd")" />
+                    <button class="btn btn-outline-primary" type="submit">Gia hạn</button>
+                </form>
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Khách từ chối</h2>
+                <form asp-action="TuChoi" asp-route-id="@b.Id" method="post" class="d-flex gap-2"
+                      onsubmit="return confirm('Ghi nhận khách từ chối báo giá này?');">
+                    <input name="lyDo" maxlength="500" class="form-control" placeholder="Lý do (không bắt buộc)" />
+                    <button class="btn btn-outline-danger" type="submit">Từ chối</button>
+                </form>
+            </div></div>
+        </div>
+    </div>
+}

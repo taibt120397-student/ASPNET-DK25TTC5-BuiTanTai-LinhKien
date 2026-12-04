@@ -1,0 +1,97 @@
+@using LinhKien.Helpers
+@using LinhKien.Models
+@model LinhKien.ViewModels.BaoGiaListVM
+@{
+    ViewData["Title"] = "Báo giá";
+    var tabs = new (string? Ma, string Ten)[]
+    {
+        (null, "Tất cả"), (TrangThaiBaoGia.Nhap, "Nháp"), (TrangThaiBaoGia.DaGui, "Đã gửi khách"),
+        (TrangThaiBaoGia.DaChapNhan, "Khách chấp nhận"), (TrangThaiBaoGia.TuChoi, "Khách từ chối"),
+        (TrangThaiBaoGia.DaChuyenDon, "Đã chuyển đơn"), (TrangThaiBaoGia.LocHetHan, "Hết hạn")
+    };
+    int Dem(string? ma) => ma == null ? Model.DemTheoTrangThai.Values.Sum()
+                         : ma == TrangThaiBaoGia.LocHetHan ? Model.SoHetHan
+                         : Model.DemTheoTrangThai.GetValueOrDefault(ma);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Báo giá @if (!Model.LaAdmin) { <small class="text-muted fs-6">(của bạn)</small> }</h1>
+    <div class="d-flex gap-2">
+        <a asp-controller="LenDon" asp-action="Index" class="btn btn-outline-primary">Lên đơn thay khách</a>
+        <a asp-action="Tao" class="btn btn-primary">+ Lập báo giá</a>
+    </div>
+</div>
+<partial name="_ThongBao" />
+
+@if (Model.SoHetHan > 0 && Model.TrangThai != TrangThaiBaoGia.LocHetHan)
+{
+    <div class="alert alert-warning py-2">
+        Có <strong>@Model.SoHetHan</strong> báo giá đã gửi nhưng quá hạn hiệu lực.
+        <a href="@Model.Link(1, TrangThaiBaoGia.LocHetHan)">Xem danh sách</a> để gia hạn hoặc mở lại.
+    </div>
+}
+
+<ul class="nav nav-pills mb-3 flex-wrap gap-1">
+    @foreach (var t in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link py-1 @(Model.TrangThai == t.Ma ? "active" : "")" href="@Model.Link(1, t.Ma)">
+                @t.Ten <span class="badge text-bg-light border ms-1">@Dem(t.Ma)</span>
+            </a>
+        </li>
+    }
+</ul>
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+    <div class="col-md-5"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Mã báo giá, tên khách hoặc số điện thoại" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Lọc</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Mã báo giá</th><th>Ngày lập</th><th>Khách hàng</th>
+                @if (Model.LaAdmin) { <th>Nhân viên</th> }
+                <th class="text-center">Dòng</th><th class="text-end">Tổng tiền</th><th>Hạn hiệu lực</th><th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Rows)
+        {
+            <tr>
+                <td><a asp-action="ChiTiet" asp-route-id="@b.Id" class="fw-semibold"><span class="ma-sp">@b.MaBaoGia</span></a></td>
+                <td class="text-nowrap">@b.NgayLap.ToString("dd/MM/yyyy")</td>
+                <td>@b.TenKhach<div class="small text-muted">@b.DienThoai</div></td>
+                @if (Model.LaAdmin) { <td class="small">@(b.NhanVien ?? "—")</td> }
+                <td class="text-center">@b.SoDong</td>
+                <td class="text-end text-nowrap fw-semibold">@b.TongTien.Vnd()</td>
+                <td class="text-nowrap @(b.HetHan ? "text-danger fw-semibold" : "")">@b.HanHieuLuc.ToString("dd/MM/yyyy")</td>
+                <td>
+                    <span class="badge @TrangThaiBaoGia.Badge(b.TrangThai, b.HetHan)">@TrangThaiBaoGia.Ten(b.TrangThai, b.HetHan)</span>
+                    @if (b.MaDon != null) { <div class="small"><a asp-controller="QuanLyDonHang" asp-action="ChiTiet" asp-route-id="@b.DonHangId">@b.MaDon</a></div> }
+                </td>
+            </tr>
+        }
+        @if (!Model.Rows.Any())
+        {
+            <tr><td colspan="@(Model.LaAdmin ? 8 : 7)" class="text-center text-muted py-4">Chưa có báo giá phù hợp.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = 1; p <= Model.TongTrang; p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

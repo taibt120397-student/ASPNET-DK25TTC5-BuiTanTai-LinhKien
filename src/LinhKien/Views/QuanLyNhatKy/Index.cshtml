@@ -1,0 +1,88 @@
+@model LinhKien.ViewModels.NhatKyListVM
+@{
+    ViewData["Title"] = "Nhật ký thao tác";
+    string Ten(string h) => h switch
+    {
+        "CapNhatGia" => "Đổi giá sản phẩm",
+        "CapNhatTon" => "Đổi tồn kho",
+        "DoiTrangThaiDon" => "Đổi trạng thái đơn",
+        "HuyDon" => "Hủy đơn hàng",
+        "XacNhanThanhToan" => "Xác nhận thanh toán",
+        "YeuCauHoaDon" => "Yêu cầu hóa đơn",
+        "SuaYeuCauHoaDon" => "Sửa yêu cầu hóa đơn",
+        "XuatHoaDon" => "Xuất hóa đơn",
+        "GoDanhGia" => "Gỡ đánh giá",
+        "TaoTaiKhoan" => "Tạo tài khoản",
+        "DoiVaiTro" => "Đổi vai trò",
+        "KhoaTaiKhoan" => "Khóa tài khoản",
+        "MoKhoaTaiKhoan" => "Mở khóa tài khoản",
+        "DatLaiMatKhau" => "Đặt lại mật khẩu",
+        "LapBaoGia" => "Lập báo giá",
+        "SuaBaoGia" => "Sửa báo giá",
+        "GuiBaoGia" => "Gửi báo giá cho khách",
+        "KhachChapNhanBaoGia" => "Khách chấp nhận báo giá",
+        "KhachTuChoiBaoGia" => "Khách từ chối báo giá",
+        "MoLaiBaoGia" => "Mở lại báo giá",
+        "GiaHanBaoGia" => "Gia hạn báo giá",
+        "XoaBaoGia" => "Xóa báo giá",
+        "ChuyenBaoGiaThanhDon" => "Chuyển báo giá thành đơn",
+        "LenDonThayKhach" => "Lên đơn thay khách",
+        "TaoTaiKhoanKhach" => "Tạo tài khoản khách (khi lên đơn)",
+        "TaoYeuCauNhap" => "Tạo yêu cầu nhập hàng",
+        "HuyYeuCauNhap" => "Hủy yêu cầu nhập hàng",
+        "XacNhanYeuCauNhap" => "Thu mua xác nhận yêu cầu",
+        "TuChoiYeuCauNhap" => "Thu mua từ chối yêu cầu",
+        "CapNhatMuaHang" => "Cập nhật mua hàng",
+        "TraLaiHangNhap" => "Trả lại hàng nhập",
+        "NhapKho" => "Nhập kho",
+        _ => h
+    };
+}
+<h1 class="h3 mb-3">Nhật ký thao tác <small class="text-muted fs-6">(@Model.TongSo)</small></h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Người dùng, mã đơn, mã SP..." /></div>
+    <div class="col-md-3">
+        <select name="hanhDong" class="form-select">
+            <option value="">Tất cả hành động</option>
+            @foreach (var h in Model.DanhSachHanhDong) { <option value="@h" selected="@(Model.HanhDong == h)">@Ten(h)</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-2"><input type="date" name="tuNgay" value="@Model.TuNgay?.ToString("yyyy-MM-dd")" class="form-control" title="Từ ngày" /></div>
+    <div class="col-6 col-md-2"><input type="date" name="denNgay" value="@Model.DenNgay?.ToString("yyyy-MM-dd")" class="form-control" title="Đến ngày" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Lọc</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle small">
+        <thead class="table-light"><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Giá trị cũ</th><th>Giá trị mới</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td class="text-nowrap">@r.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@r.NguoiThucHien</td>
+                <td><span class="badge text-bg-light border">@Ten(r.HanhDong)</span></td>
+                <td><span class="text-muted">@r.BangTacDong</span> <span class="ma-sp">@r.KhoaBanGhi</span></td>
+                <td>@r.GiaTriCu</td>
+                <td>@r.GiaTriMoi</td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có nhật ký phù hợp.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = Math.Max(1, Model.Trang - 3); p <= Math.Min(Model.TongTrang, Model.Trang + 3); p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

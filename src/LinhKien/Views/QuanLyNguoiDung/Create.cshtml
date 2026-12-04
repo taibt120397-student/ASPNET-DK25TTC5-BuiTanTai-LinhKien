@@ -1,0 +1,25 @@
+@model LinhKien.ViewModels.NguoiDungTaoVM
+@{
+    ViewData["Title"] = "Tạo tài khoản";
+}
+<h1 class="h3 mb-3">Tạo tài khoản</h1>
+<form asp-action="Create" method="post" class="col-lg-6 p-0">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autofocus /><span asp-validation-for="Email" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="HoTen" class="form-label"></label><input asp-for="HoTen" class="form-control" /><span asp-validation-for="HoTen" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="MatKhau" class="form-label"></label><input asp-for="MatKhau" class="form-control" autocomplete="new-password" /><span asp-validation-for="MatKhau" class="text-danger"></span>
+        <div class="form-text">Mật khẩu cần đáp ứng quy tắc của hệ thống (chữ hoa, chữ thường, số, ký tự đặc biệt).</div></div>
+    <div class="mb-3">
+        <label asp-for="VaiTro" class="form-label"></label>
+        <select asp-for="VaiTro" class="form-select">
+            @foreach (var v in LinhKien.Models.VaiTro.TatCa)
+            {
+                <option value="@v">@LinhKien.Models.VaiTro.Ten(v)</option>
+            }
+        </select>
+        <span asp-validation-for="VaiTro" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

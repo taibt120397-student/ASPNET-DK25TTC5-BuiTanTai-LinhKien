@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LinhKien.Controllers;
 
-[Authorize(Roles = "Admin,NhanVien")]
+[Authorize(Roles = "Admin,NhanVienKinhDoanh")]
 [Route("quan-tri/danh-muc")]
 public class QuanLyDanhMucController : Controller
 {

@@ -28,7 +28,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         // Tên bảng đúng như đề cương
         b.Entity<DanhMuc>().ToTable("DanhMuc");
         b.Entity<ThuongHieu>().ToTable("ThuongHieu");
-        b.Entity<SanPham>().ToTable("SanPham");
+        b.Entity<SanPham>().ToTable("SanPham", t => t.HasTrigger("trg_NhatKy_SanPham"));
         b.Entity<ThongSoKyThuat>().ToTable("ThongSoKyThuat");
         b.Entity<GioHang>().ToTable("GioHang");
         b.Entity<ChiTietGioHang>().ToTable("ChiTietGioHang");

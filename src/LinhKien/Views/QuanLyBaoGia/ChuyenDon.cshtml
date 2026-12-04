@@ -1,0 +1,92 @@
+@using LinhKien.Helpers
+@using LinhKien.Services
+@using LinhKien.ViewModels
+@model ChuyenDonVM
+@{
+    var ct = (BaoGiaChiTietVM)ViewBag.ChiTiet;
+    var b = ct.Bg;
+    var thieu = ViewBag.Thieu as List<SanPhamThieu>;
+    ViewData["Title"] = "Chuyển báo giá " + b.MaBaoGia + " thành đơn";
+}
+<h1 class="h3 mb-1">Chuyển báo giá <span class="ma-sp">@b.MaBaoGia</span> thành đơn hàng</h1>
+<p class="text-muted">Đơn được tạo với <strong>đúng đơn giá và giảm giá trong báo giá</strong>, ở trạng thái <strong>Đã xác nhận</strong>, tồn kho bị trừ ngay và doanh thu tính cho bạn.
+    Nếu khách chưa có tài khoản, hệ thống tự tạo theo số điện thoại.</p>
+
+<form asp-action="ChuyenDon" asp-route-id="@b.Id" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (thieu != null && thieu.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Không đủ hàng để tạo đơn:</strong>
+            <ul class="mb-0">
+                @foreach (var t in thieu)
+                {
+                    <li>@t.TenSP: cần @t.SoLuongYeuCau, @(t.NgungBan ? "đã ngừng bán" : $"chỉ còn {t.SoLuongCon}")</li>
+                }
+            </ul>
+            <div class="small mt-1">Hãy báo kiểm kho/thu mua nhập thêm hàng hoặc mở lại báo giá để điều chỉnh số lượng.</div>
+        </div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6 mb-3">Thông tin giao hàng</h2>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-7">
+                        <label asp-for="TenNguoiNhan" class="form-label"></label>
+                        <input asp-for="TenNguoiNhan" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="TenNguoiNhan" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="DienThoai" class="form-label"></label>
+                        <input asp-for="DienThoai" class="form-control" inputmode="tel" autocomplete="off" />
+                        <span asp-validation-for="DienThoai" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label asp-for="DiaChiGiao" class="form-label"></label>
+                    <input asp-for="DiaChiGiao" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="DiaChiGiao" class="text-danger"></span>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label asp-for="PhuongThucThanhToan" class="form-label"></label>
+                        <select asp-for="PhuongThucThanhToan" class="form-select">
+                            <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                            <option value="ChuyenKhoan">Chuyển khoản ngân hàng</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="GhiChu" class="form-label"></label>
+                        <input asp-for="GhiChu" class="form-control" />
+                        <span asp-validation-for="GhiChu" class="text-danger"></span>
+                    </div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6 mb-3">Nội dung báo giá</h2>
+                <ul class="list-unstyled small mb-2">
+                    @foreach (var d in ct.Dong)
+                    {
+                        <li class="d-flex justify-content-between gap-2 @(d.NgungBan || d.SoLuong > d.SoLuongTon ? "text-danger" : "")">
+                            <span>@d.MaSP × @d.SoLuong <span class="text-muted">(tồn @d.SoLuongTon)</span></span>
+                            <span class="text-nowrap">@d.ThanhTien.Vnd()</span>
+                        </li>
+                    }
+                </ul>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between small"><span>Giảm giá</span><span>@(b.GiamGia > 0 ? "-" + b.GiamGia.Vnd() : "0 ₫")</span></div>
+                <div class="d-flex justify-content-between small"><span>Phí vận chuyển</span><span>@(b.PhiVanChuyen == 0 ? "Miễn phí" : b.PhiVanChuyen.Vnd())</span></div>
+                <div class="d-flex justify-content-between fw-bold"><span>Tổng thanh toán</span><span>@b.TongTien.Vnd()</span></div>
+            </div></div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-success">Tạo đơn hàng từ báo giá</button>
+    <a asp-action="ChiTiet" asp-route-id="@b.Id" class="btn btn-outline-secondary">Quay lại</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

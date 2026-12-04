@@ -61,6 +61,13 @@ public class DatHangFormVM
     [Display(Name = "Ghi chú")]
     [StringLength(500)]
     public string? GhiChu { get; set; }
+
+    // Yêu cầu xuất hóa đơn công ty (tùy chọn)
+    public bool YeuCauHoaDon { get; set; }
+    public string? TenDonVi { get; set; }
+    public string? MaSoThue { get; set; }
+    public string? DiaChiDonVi { get; set; }
+    public string? EmailNhanHoaDon { get; set; }
 }
 
 public class TamTinhVM
@@ -89,6 +96,8 @@ public class DatHangPageVM
 // ---------- Đơn hàng (khách và nhân viên) ----------
 public class DonHangRowVM
 {
+    public string? NhanVienId { get; set; }
+    public string? NhanVienTen { get; set; }
     public int Id { get; set; }
     public string MaDon { get; set; } = "";
     public DateTime NgayDat { get; set; }
@@ -115,6 +124,9 @@ public class DonHangDongVM
 
 public class DonHangChiTietVM
 {
+    public string? NhanVienId { get; set; }
+    public string? NhanVienTen { get; set; }
+    public DateTime? NgayXacNhan { get; set; }
     public int Id { get; set; }
     public string MaDon { get; set; } = "";
     public DateTime NgayDat { get; set; }

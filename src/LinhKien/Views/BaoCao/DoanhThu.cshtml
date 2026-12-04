@@ -1,0 +1,130 @@
+@using LinhKien.Helpers
+@model LinhKien.ViewModels.DoanhThuReportVM
+@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+    ViewData["Tab"] = "doanhthu";
+    var coKpi = Model.Rows.Any(x => x.Kpi.HasValue);
+    var json = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        nhan = Model.Rows.Select(x => x.Ky),
+        tien = Model.Rows.Select(x => x.DoanhThu),
+        kpi = Model.Rows.Select(x => x.Kpi)
+    });
+    string Mau(string kq) => kq == "Đạt" ? "text-bg-success" : kq == "Không đạt" ? "text-bg-danger" : "text-bg-light border";
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<h1 class="h3 mb-3">Báo cáo</h1>
+<partial name="_BaoCaoTabs" />
+<partial name="_ThongBao" />
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-6 col-md-2"><label class="form-label small mb-0" for="tuNgay">Từ ngày</label><input type="date" id="tuNgay" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0" for="denNgay">Đến ngày</label><input type="date" id="denNgay" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small mb-0" for="theo">Xem theo</label>
+        <select id="theo" name="theo" class="form-select">
+            <option value="ngay" selected="@(Model.Theo == "ngay")">Ngày</option>
+            <option value="thang" selected="@(Model.Theo == "thang")">Tháng</option>
+        </select>
+    </div>
+    @if (Model.LaAdmin)
+    {
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-0" for="nv">Phạm vi</label>
+            <select id="nv" name="nv" class="form-select">
+                <option value="">Toàn cửa hàng</option>
+                @foreach (var n in Model.NhanVienChon) { <option value="@n.Id" selected="@(Model.NhanVienId == n.Id)">@n.Ten</option> }
+            </select>
+        </div>
+    }
+    <div class="col-12 col-md-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Xem báo cáo</button>
+        <a class="btn btn-outline-secondary" asp-action="XuatDoanhThu" asp-route-tuNgay="@Model.TuNgay.ToString("yyyy-MM-dd")" asp-route-denNgay="@Model.DenNgay.ToString("yyyy-MM-dd")" asp-route-theo="@Model.Theo" asp-route-nv="@Model.NhanVienId">Xuất Excel</a>
+    </div>
+</form>
+
+@if (Model.Loi != null)
+{
+    <div class="alert alert-danger">@Model.Loi</div>
+}
+else
+{
+    <div class="small text-muted mb-2">Phạm vi: <strong>@Model.TenPhamVi</strong>.
+        @(Model.Theo == "ngay" ? "KPI ngày = KPI tháng chia đều cho số ngày trong tháng." : "KPI tháng = mục tiêu doanh thu cả tháng.")</div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Tổng doanh thu</div><div class="kpi-value">@Model.TongDoanhThu.Vnd()</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Số đơn hoàn thành</div><div class="kpi-value">@Model.TongDon</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">KPI của khoảng này</div><div class="kpi-value">@(Model.TongKpi.HasValue ? Model.TongKpi.Value.Vnd() : "—")</div></div></div>
+        <div class="col-6 col-md-3">
+            <div class="kpi @(Model.KetQuaChung == "Đạt" ? "" : Model.KetQuaChung == "Không đạt" ? "alert-kpi" : "")">
+                <div class="kpi-label">Kết quả</div>
+                <div class="kpi-value">@Model.KetQuaChung @if (Model.PhanTramChung.HasValue) { <small class="fs-6 text-muted">(@Model.PhanTramChung%)</small> }</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel mb-3">
+        <div class="chart-box"><canvas id="chartDT" role="img" aria-label="Biểu đồ doanh thu và KPI"></canvas></div>
+        <div class="small text-muted mt-1">Chỉ tính đơn đã hoàn thành; ngày tính theo ngày đặt hàng. @(coKpi ? "Đường kẻ là KPI." : "Chưa đặt KPI cho các tháng này.")</div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr><th>@(Model.Theo == "thang" ? "Tháng" : "Ngày")</th><th class="text-end">Số đơn</th><th class="text-end">Doanh thu</th><th class="text-end">KPI</th><th class="text-end">% đạt</th><th>Kết quả</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Rows.Where(x => x.SoDon > 0 || Model.Theo == "thang"))
+            {
+                <tr>
+                    <td>@r.Ky</td>
+                    <td class="text-end">@r.SoDon</td>
+                    <td class="text-end text-nowrap">@r.DoanhThu.Vnd()</td>
+                    <td class="text-end text-nowrap">@(r.Kpi.HasValue ? r.Kpi.Value.Vnd() : "—")</td>
+                    <td class="text-end">@(r.PhanTramDat.HasValue ? r.PhanTramDat + "%" : "—")</td>
+                    <td><span class="badge @Mau(r.KetQua)">@r.KetQua</span></td>
+                </tr>
+            }
+            @if (!Model.Rows.Any(x => x.SoDon > 0))
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">Không có đơn hoàn thành trong khoảng thời gian này.</td></tr>
+            }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td>Tổng</td><td class="text-end">@Model.TongDon</td><td class="text-end text-nowrap">@Model.TongDoanhThu.Vnd()</td>
+                    <td class="text-end text-nowrap">@(Model.TongKpi.HasValue ? Model.TongKpi.Value.Vnd() : "—")</td>
+                    <td class="text-end">@(Model.PhanTramChung.HasValue ? Model.PhanTramChung + "%" : "—")</td>
+                    <td><span class="badge @Mau(Model.KetQuaChung)">@Model.KetQuaChung</span></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <script type="application/json" id="dtData">@Html.Raw(json)</script>
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script>
+        (function () {
+            var el = document.getElementById('dtData');
+            if (!el) return;
+            var d = JSON.parse(el.textContent);
+            var vn = function (v) { return Number(v).toLocaleString('vi-VN'); };
+            var coKpi = d.kpi.some(function (x) { return x !== null; });
+            var datasets = [{ type: d.nhan.length > 45 ? 'line' : 'bar', label: 'Doanh thu (₫)', data: d.tien, backgroundColor: '#0a6b50', borderColor: '#0a6b50', borderRadius: 3, pointRadius: 0, tension: .2, order: 2 }];
+            if (coKpi) datasets.push({ type: 'line', label: 'KPI (₫)', data: d.kpi, borderColor: '#d29a5c', backgroundColor: '#d29a5c', borderWidth: 2, pointRadius: 0, stepped: d.nhan.length > 45 ? false : false, order: 1 });
+            new Chart(document.getElementById('chartDT'), {
+                data: { labels: d.nhan, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: coKpi }, tooltip: { callbacks: { label: function (c) { return c.dataset.label.replace(' (₫)', '') + ': ' + vn(c.parsed.y) + ' ₫'; } } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: vn } }, x: { ticks: { maxTicksLimit: 12 } } }
+                }
+            });
+        })();
+    </script>
+}

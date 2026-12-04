@@ -1,0 +1,94 @@
+@using LinhKien.Helpers
+@using LinhKien.Models
+@model LinhKien.ViewModels.BaoGiaInVM
+@{
+    Layout = null;
+    var b = Model.Bg;
+    var shop = Model.Shop;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Báo giá @b.MaBaoGia</title>
+    <style>
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 0; padding: 24px; font-size: 14px; }
+        .bg { max-width: 820px; margin: 0 auto; }
+        .top { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 12px; }
+        h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .03em; }
+        .so { font-family: Consolas, monospace; font-weight: 700; font-size: 16px; }
+        .box { border: 1px solid #999; padding: 8px 12px; margin-bottom: 12px; line-height: 1.6; }
+        .box b { display: inline-block; min-width: 120px; font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+        th { background: #eee; }
+        .r { text-align: right; } .c { text-align: center; }
+        .tong td { font-weight: 700; }
+        .ky { display: flex; justify-content: space-around; margin-top: 30px; text-align: center; }
+        .ky div { width: 40%; }
+        .luu-y { margin-top: 24px; font-size: 12px; color: #555; border-top: 1px dashed #999; padding-top: 8px; line-height: 1.6; }
+        .nut { text-align: center; margin-bottom: 16px; }
+        @@media print { .nut { display: none; } body { padding: 0; } }
+    </style>
+</head>
+<body>
+    <div class="nut"><button onclick="window.print()">In báo giá (hoặc lưu thành PDF)</button></div>
+    <div class="bg">
+        <div class="top">
+            <div>
+                <h1>BÁO GIÁ</h1>
+                <div>Ngày lập: @b.NgayLap.ToString("dd/MM/yyyy")</div>
+            </div>
+            <div class="r">
+                <div class="so">Số: @b.MaBaoGia</div>
+                <div>Có hiệu lực đến hết ngày <strong>@b.HanHieuLuc.ToString("dd/MM/yyyy")</strong></div>
+            </div>
+        </div>
+
+        <div class="box">
+            <div><b>Đơn vị báo giá:</b> @shop.TenCuaHang</div>
+            <div><b>Mã số thuế:</b> @shop.MaSoThueCuaHang</div>
+            <div><b>Địa chỉ:</b> @shop.DiaChiCuaHang</div>
+            <div><b>Điện thoại / Email:</b> @shop.DienThoaiCuaHang · @shop.EmailCuaHang</div>
+            <div><b>Nhân viên phụ trách:</b> @(b.NhanVien ?? "—")</div>
+        </div>
+
+        <div class="box">
+            <div><b>Kính gửi:</b> @b.TenKhach</div>
+            <div><b>Điện thoại:</b> @b.DienThoai @if (!string.IsNullOrEmpty(b.Email)) { <span>· @b.Email</span> }</div>
+            @if (!string.IsNullOrEmpty(b.DiaChi)) { <div><b>Địa chỉ:</b> @b.DiaChi</div> }
+        </div>
+
+        <table>
+            <thead><tr><th class="c" style="width:40px">STT</th><th>Tên hàng hóa</th><th class="c">SL</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead>
+            <tbody>
+            @{ var stt = 0; }
+            @foreach (var d in Model.Dong)
+            {
+                stt++;
+                <tr><td class="c">@stt</td><td>@d.TenSP <span style="color:#666">(@d.MaSP)</span></td><td class="c">@d.SoLuong</td><td class="r">@d.DonGia.Vnd()</td><td class="r">@d.ThanhTien.Vnd()</td></tr>
+            }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="4" class="r">Cộng tiền hàng</td><td class="r">@b.TienHang.Vnd()</td></tr>
+                <tr><td colspan="4" class="r">Giảm giá</td><td class="r">@(b.GiamGia > 0 ? "-" + b.GiamGia.Vnd() : "0 ₫")</td></tr>
+                <tr><td colspan="4" class="r">Phí vận chuyển</td><td class="r">@(b.PhiVanChuyen == 0 ? "Miễn phí" : b.PhiVanChuyen.Vnd())</td></tr>
+                <tr class="tong"><td colspan="4" class="r">TỔNG CỘNG (đã gồm thuế GTGT @shop.ThueGTGT.ToString("0.##")%)</td><td class="r">@b.TongTien.Vnd()</td></tr>
+            </tfoot>
+        </table>
+
+        <div class="luu-y">
+            <div>Giá trên áp dụng cho số lượng ghi trong báo giá và có hiệu lực đến hết ngày @b.HanHieuLuc.ToString("dd/MM/yyyy"). Tình trạng hàng được xác nhận khi đặt hàng.</div>
+            @if (!string.IsNullOrEmpty(b.GhiChu)) { <div>Ghi chú: @b.GhiChu</div> }
+        </div>
+
+        <div class="ky">
+            <div>Khách hàng xác nhận<br /><br /><br />(Ký, ghi rõ họ tên)</div>
+            <div>Đại diện đơn vị báo giá<br /><br /><br />(Ký, đóng dấu, ghi rõ họ tên)</div>
+        </div>
+
+        <div class="luu-y">Mẫu báo giá minh họa cho đồ án môn học.</div>
+    </div>
+</body>
+</html>

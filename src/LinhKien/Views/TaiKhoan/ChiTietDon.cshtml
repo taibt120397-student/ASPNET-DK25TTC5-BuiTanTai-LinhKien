@@ -69,6 +69,8 @@
             </div>
         </div>
 
+        @await Component.InvokeAsync("HoaDonBox", new { donHangId = Model.Id, trangThaiDon = Model.TrangThai, laNhanVien = false })
+
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead><tr><th style="width:64px"></th><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>

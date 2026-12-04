@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LinhKien.Controllers;
 
-[Authorize(Roles = "Admin,NhanVien")]
+[Authorize(Roles = "Admin,NhanVienKinhDoanh")]
 [Route("quan-tri/don-hang")]
 public class QuanLyDonHangController : Controller
 {
@@ -53,11 +53,15 @@ public class QuanLyDonHangController : Controller
             .Skip((trang - 1) * PageSize).Take(PageSize)
             .Select(d => new DonHangRowVM
             {
+                NhanVienId = d.NhanVienId,
                 Id = d.Id, MaDon = d.MaDon, NgayDat = d.NgayDat, TrangThai = d.TrangThai,
                 PhuongThucThanhToan = d.PhuongThucThanhToan, TrangThaiThanhToan = d.TrangThaiThanhToan,
                 TenNguoiNhan = d.TenNguoiNhan, DienThoai = d.DienThoai, TongTien = d.TongTien,
                 SoMon = d.ChiTiets.Sum(c => c.SoLuong)
             }).ToListAsync();
+
+        var tenNv = await TenNhanVienAsync(rows.Select(r => r.NhanVienId));
+        foreach (var r in rows) r.NhanVienTen = r.NhanVienId == null ? null : tenNv.GetValueOrDefault(r.NhanVienId);
 
         var dem = await _db.DonHangs.AsNoTracking().GroupBy(d => d.TrangThai)
             .Select(g => new { g.Key, Dem = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Dem);
@@ -114,6 +118,7 @@ public class QuanLyDonHangController : Controller
         var vm = await _db.DonHangs.AsNoTracking().Where(d => d.Id == id)
             .Select(d => new DonHangChiTietVM
             {
+                NhanVienId = d.NhanVienId, NgayXacNhan = d.NgayXacNhan,
                 Id = d.Id, MaDon = d.MaDon, NgayDat = d.NgayDat, TrangThai = d.TrangThai,
                 PhuongThucThanhToan = d.PhuongThucThanhToan, TrangThaiThanhToan = d.TrangThaiThanhToan,
                 TenNguoiNhan = d.TenNguoiNhan, DienThoai = d.DienThoai, DiaChiGiao = d.DiaChiGiao, GhiChu = d.GhiChu,
@@ -129,6 +134,18 @@ public class QuanLyDonHangController : Controller
                 SanPhamId = c.SanPhamId, MaSP = c.SanPham!.MaSP, TenSP = c.SanPham.TenSP, Slug = c.SanPham.Slug,
                 HinhAnh = c.SanPham.HinhAnh, SoLuong = c.SoLuong, DonGia = c.DonGia
             }).ToListAsync();
+
+        if (vm.NhanVienId != null)
+            vm.NhanVienTen = (await TenNhanVienAsync(new[] { vm.NhanVienId })).GetValueOrDefault(vm.NhanVienId);
         return vm;
+    }
+
+    /// <summary>Tên hiển thị của các nhân viên phụ trách (họ tên, nếu không có thì email).</summary>
+    private async Task<Dictionary<string, string>> TenNhanVienAsync(IEnumerable<string?> ids)
+    {
+        var danhSach = ids.Where(x => x != null).Select(x => x!).Distinct().ToList();
+        return await _db.Users.AsNoTracking().Where(u => danhSach.Contains(u.Id))
+            .Select(u => new { u.Id, Ten = u.HoTen ?? u.Email })
+            .ToDictionaryAsync(u => u.Id, u => u.Ten ?? u.Id);
     }
 }

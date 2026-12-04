@@ -1,0 +1,81 @@
+@using LinhKien.Helpers
+@using LinhKien.Models
+@model LinhKien.ViewModels.HoaDonListVM
+@{
+    ViewData["Title"] = "Hóa đơn";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Hóa đơn</h1>
+    <a class="btn btn-outline-secondary" asp-action="XuatExcel" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThai="@Model.TrangThai">Xuất Excel</a>
+</div>
+<partial name="_ThongBao" />
+
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item"><a class="nav-link py-1 @(Model.TrangThai == "cho" ? "active" : "")" href="@Model.Link(1, "cho")">Chờ xuất <span class="badge text-bg-light border ms-1">@Model.DemCho</span></a></li>
+    <li class="nav-item"><a class="nav-link py-1 @(Model.TrangThai == "daxuat" ? "active" : "")" href="@Model.Link(1, "daxuat")">Đã xuất <span class="badge text-bg-light border ms-1">@Model.DemDaXuat</span></a></li>
+    <li class="nav-item"><a class="nav-link py-1 @(string.IsNullOrEmpty(Model.TrangThai) ? "active" : "")" href="@Model.Link(1, null)">Tất cả</a></li>
+</ul>
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+    <div class="col-md-6"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Tên đơn vị, mã số thuế, mã đơn, số hóa đơn, email" /></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Tìm</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr><th>Đơn hàng</th><th>Đơn vị</th><th>Mã số thuế</th><th>Yêu cầu lúc</th><th>Số hóa đơn</th><th class="text-end">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var h in Model.Rows)
+        {
+            <tr>
+                <td><a asp-controller="QuanLyDonHang" asp-action="ChiTiet" asp-route-id="@h.DonHangId"><span class="ma-sp">@h.MaDon</span></a>
+                    <div class="small text-muted">@h.TongTien.Vnd() · @DonHangHelper.TenTrangThai(h.TrangThai)</div></td>
+                <td>@h.TenDonVi<div class="small text-muted">@h.EmailNhan</div></td>
+                <td><span class="ma-sp">@h.MaSoThue</span></td>
+                <td class="small text-nowrap">@h.NgayYeuCau.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>
+                    @if (h.SoHoaDon != null) { <strong class="ma-sp">@h.SoHoaDon</strong><div class="small text-muted">@h.NgayXuat?.ToString("dd/MM/yyyy HH:mm")</div> }
+                    else { <span class="badge text-bg-warning">Chờ xuất</span> }
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (h.SoHoaDon != null)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="In" asp-route-donHangId="@h.DonHangId" target="_blank" rel="noopener">In</a>
+                    }
+                    else if (h.TrangThai == TrangThaiDon.HoanThanh)
+                    {
+                        <form asp-action="Xuat" asp-route-donHangId="@h.DonHangId" method="post" class="d-inline"
+                              onsubmit="return confirm('Xuất hóa đơn cho đơn @h.MaDon?');">
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="btn btn-sm btn-primary">Xuất hóa đơn</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="small text-muted">Chờ đơn hoàn thành</span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Không có yêu cầu xuất hóa đơn nào.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = 1; p <= Model.TongTrang; p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

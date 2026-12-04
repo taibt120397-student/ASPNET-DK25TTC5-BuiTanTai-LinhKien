@@ -1,0 +1,85 @@
+@model LinhKien.ViewModels.TonKhoListVM
+@{
+    ViewData["Title"] = "Tồn kho";
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Tồn kho <small class="text-muted fs-6">(@Model.TongSo sản phẩm)</small></h1>
+    <div class="d-flex gap-2">
+        @if (Model.CoTheTaoYeuCau) { <a class="btn btn-primary" asp-action="Tao">+ Tạo yêu cầu nhập hàng</a> }
+        <a class="btn btn-outline-secondary" asp-action="KeHoach">Kế hoạch nhập hàng</a>
+        <a class="btn btn-outline-secondary" asp-action="XuatExcel" asp-route-tuKhoa="@Model.TuKhoa" asp-route-danhMucId="@Model.DanhMucId" asp-route-chiTonThap="@Model.ChiTonThap">Xuất Excel</a>
+    </div>
+</div>
+<partial name="_ThongBao" />
+
+@if (Model.SoTonThap > 0)
+{
+    <div class="alert alert-warning py-2">
+        Có <strong>@Model.SoTonThap</strong> sản phẩm đang bán có tồn kho bằng hoặc thấp hơn mức tối thiểu.
+        @if (!Model.ChiTonThap) { <a asp-action="Index" asp-route-chiTonThap="true">Chỉ xem các sản phẩm này</a> }
+    </div>
+}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Mã hoặc tên sản phẩm" /></div>
+    <div class="col-md-3">
+        <select name="danhMucId" class="form-select">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var i in Model.DanhMucList) { <option value="@i.Value" selected="@(i.Value == Model.DanhMucId?.ToString())">@i.Text</option> }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-center">
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="chiTonThap" name="chiTonThap" value="true" @(Model.ChiTonThap ? "checked" : null) />
+            <label class="form-check-label" for="chiTonThap">Chỉ hiện tồn thấp</label></div>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Lọc</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr><th>Mã</th><th>Sản phẩm</th><th>Danh mục</th><th class="text-center">Tồn</th><th class="text-center">Tối thiểu</th><th class="text-center">Đang đặt thêm</th><th class="text-end">Thao tác</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr class="@(r.NgungBan ? "table-secondary" : "")">
+                <td><span class="ma-sp">@r.MaSP</span></td>
+                <td>@r.TenSP @if (r.NgungBan) { <span class="badge text-bg-secondary ms-1">Đang ẩn</span> }</td>
+                <td class="small">@r.TenDanhMuc</td>
+                <td class="text-center"><span class="badge @(r.SoLuongTon == 0 ? "text-bg-danger" : r.TonThap ? "text-bg-warning" : "text-bg-success")">@r.SoLuongTon</span></td>
+                <td class="text-center">@r.MucTonToiThieu</td>
+                <td class="text-center">
+                    @if (r.SoYeuCauDangXuLy > 0)
+                    {
+                        <span>@r.SoLuongDangDat</span>
+                        <a class="badge rounded-pill text-bg-danger text-decoration-none ms-1" asp-action="DanhSach" asp-route-tuKhoa="@r.MaSP" asp-route-trangThai="dangxuly"
+                           title="@r.SoYeuCauDangXuLy yêu cầu nhập hàng đang xử lý">@r.SoYeuCauDangXuLy</a>
+                    }
+                    else { <span class="text-muted">—</span> }
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (Model.CoTheTaoYeuCau && !r.NgungBan) { <a class="btn btn-sm btn-outline-primary" asp-action="Tao" asp-route-sanPhamId="@r.SanPhamId">Đặt nhập</a> }
+                </td>
+            </tr>
+        }
+        @if (!Model.Rows.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có sản phẩm phù hợp.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TongTrang > 1)
+{
+    <nav aria-label="Phân trang">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang - 1)">«</a></li>
+            @for (var p = Math.Max(1, Model.Trang - 3); p <= Math.Min(Model.TongTrang, Model.Trang + 3); p++)
+            {
+                <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="@Model.Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")"><a class="page-link" href="@Model.Link(Model.Trang + 1)">»</a></li>
+        </ul>
+    </nav>
+}

@@ -1,0 +1,105 @@
+@using LinhKien.Services
+@using LinhKien.ViewModels
+@model LenDonVM
+@{
+    ViewData["Title"] = "Lên đơn thay khách";
+    var thieu = ViewBag.Thieu as List<SanPhamThieu>;
+    ViewData["KiemTonCung"] = true;
+}
+<h1 class="h3 mb-1">Lên đơn thay khách</h1>
+<p class="text-muted">Dùng khi khách đặt qua điện thoại hoặc đến cửa hàng. Đơn tạo ra ở trạng thái <strong>Đã xác nhận</strong>, tồn kho bị trừ ngay và doanh thu tính cho bạn.
+    Khách chưa có tài khoản sẽ được tạo tài khoản tự động theo số điện thoại.</p>
+<partial name="_ThongBao" />
+
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (thieu != null && thieu.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Không đủ hàng để tạo đơn:</strong>
+            <ul class="mb-0">
+                @foreach (var t in thieu)
+                {
+                    <li>@t.TenSP: cần @t.SoLuongYeuCau, @(t.NgungBan ? "đã ngừng bán" : $"chỉ còn {t.SoLuongCon}")</li>
+                }
+            </ul>
+        </div>
+    }
+    <input type="hidden" asp-for="PhiCoDinh" />
+    <input type="hidden" asp-for="NguongMienPhi" />
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6 mb-3">Khách hàng và nơi giao</h2>
+                <div class="mb-2">
+                    <label asp-for="TenKhach" class="form-label"></label>
+                    <input asp-for="TenKhach" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="TenKhach" class="text-danger"></span>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-5">
+                        <label asp-for="DienThoai" class="form-label"></label>
+                        <input asp-for="DienThoai" class="form-control" inputmode="tel" autocomplete="off" />
+                        <span asp-validation-for="DienThoai" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="off" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                </div>
+                <div>
+                    <label asp-for="DiaChi" class="form-label">Địa chỉ giao hàng</label>
+                    <input asp-for="DiaChi" class="form-control" autocomplete="off" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" />
+                    <span asp-validation-for="DiaChi" class="text-danger"></span>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6 mb-3">Thanh toán</h2>
+                <div class="mb-2">
+                    <label asp-for="PhuongThucThanhToan" class="form-label"></label>
+                    <select asp-for="PhuongThucThanhToan" class="form-select">
+                        <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                        <option value="ChuyenKhoan">Chuyển khoản ngân hàng</option>
+                    </select>
+                    <span asp-validation-for="PhuongThucThanhToan" class="text-danger"></span>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label asp-for="GiamGia" class="form-label"></label>
+                        <input asp-for="GiamGia" type="number" min="0" step="1" class="form-control" />
+                        <span asp-validation-for="GiamGia" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PhiVanChuyen" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="PhiVanChuyen" type="number" min="0" step="1" class="form-control" />
+                            <button type="button" class="btn btn-outline-secondary" id="bh-phi-goi-y">Gợi ý</button>
+                        </div>
+                        <span asp-validation-for="PhiVanChuyen" class="text-danger"></span>
+                    </div>
+                </div>
+                <div>
+                    <label asp-for="GhiChu" class="form-label"></label>
+                    <textarea asp-for="GhiChu" rows="2" class="form-control"></textarea>
+                    <span asp-validation-for="GhiChu" class="text-danger"></span>
+                </div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card mb-3"><div class="card-body">
+        <partial name="_DongHang" model="Model" />
+    </div></div>
+
+    <button type="submit" class="btn btn-primary">Tạo đơn hàng</button>
+    <a asp-controller="QuanLyDonHang" asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/ban-hang.js" asp-append-version="true"></script>
+}

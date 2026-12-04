@@ -35,6 +35,7 @@
 
     <div class="col-md-7">
         <h1 class="h3 mb-1">@Model.Ten</h1>
+        @await Component.InvokeAsync("DanhGiaTomTat", new { sanPhamId = Model.Id })
         <div class="text-muted small mb-3">
             <span class="ma-sp">@Model.MaSP</span>
             @if (!string.IsNullOrEmpty(Model.ThuongHieu))
@@ -104,6 +105,8 @@
         </div>
     }
 </div>
+
+@await Component.InvokeAsync("DanhGia", new { sanPhamId = Model.Id })
 
 @if (Model.LienQuan.Any())
 {

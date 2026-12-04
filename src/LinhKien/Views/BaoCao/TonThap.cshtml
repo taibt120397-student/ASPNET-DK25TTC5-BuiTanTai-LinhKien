@@ -1,0 +1,33 @@
+@model List<LinhKien.ViewModels.TonThapDto>
+@{
+    ViewData["Title"] = "Tồn kho thấp";
+    ViewData["Tab"] = "tonthap";
+}
+<h1 class="h3 mb-3">Báo cáo</h1>
+<partial name="_BaoCaoTabs" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Sản phẩm có tồn kho bằng hoặc thấp hơn mức tối thiểu đã đặt cho sản phẩm đó. Sắp xếp từ ít hàng nhất.</div>
+    <a class="btn btn-outline-secondary" asp-action="XuatTonThap">Xuất Excel</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light"><tr><th>Mã</th><th>Sản phẩm</th><th>Danh mục</th><th class="text-center">Tồn</th><th class="text-center">Tối thiểu</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr class="@(s.NgungBan ? "table-secondary" : "")">
+                <td><span class="ma-sp">@s.MaSP</span></td>
+                <td>@s.TenSP</td>
+                <td class="small">@s.TenDanhMuc</td>
+                <td class="text-center"><span class="badge @(s.SoLuongTon == 0 ? "text-bg-danger" : "text-bg-warning")">@s.SoLuongTon</span></td>
+                <td class="text-center">@s.MucTonToiThieu</td>
+                <td class="small">@(s.NgungBan ? "Đang ẩn" : "Đang bán")</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-controller="QuanLySanPham" asp-action="Edit" asp-route-id="@s.SanPhamId">Cập nhật tồn</a></td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">Không có sản phẩm nào tồn thấp.</td></tr> }
+        </tbody>
+    </table>
+</div>

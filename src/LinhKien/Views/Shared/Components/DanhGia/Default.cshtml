@@ -1,0 +1,125 @@
+@model LinhKien.ViewModels.DanhGiaListVM
+@{
+    var t = Model.TomTat;
+    var daCo = Model.CuaToi != null;
+}
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<section id="danh-gia" class="mb-5">
+    <h2 class="h5 mb-3">Đánh giá của khách hàng</h2>
+    <partial name="_ThongBao" />
+
+    <div class="row g-4">
+        <!-- Tóm tắt -->
+        <div class="col-md-4">
+            <div class="panel">
+                @if (t.Tong == 0)
+                {
+                    <div class="text-muted">Sản phẩm chưa có đánh giá nào.</div>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="display-6 fw-bold">@t.TrungBinhText</div>
+                        <div>
+                            <span class="stars stars-lg" style="--pct:@t.PhanTramSao" aria-hidden="true"><i></i></span>
+                            <div class="small text-muted">@t.Tong đánh giá</div>
+                        </div>
+                    </div>
+                    @for (var s = 5; s >= 1; s--)
+                    {
+                        var pct = t.Tong == 0 ? 0 : (int)Math.Round(t.PhanBo[s] * 100.0 / t.Tong);
+                        <div class="dist-row mb-1">
+                            <span>@s ★</span>
+                            <div class="dist-bar"><span style="width:@(pct)%"></span></div>
+                            <span class="text-muted text-end">@t.PhanBo[s]</span>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Form gửi / sửa đánh giá -->
+            <div class="panel mt-3">
+                @if (!Model.DaDangNhap)
+                {
+                    <div class="small">Hãy <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path">đăng nhập</a> để đánh giá sản phẩm bạn đã mua.</div>
+                }
+                else if (Model.LaNhanVien && !Model.DaMua)
+                {
+                    <div class="small text-muted">Tài khoản quản trị không thể đánh giá. Bạn có thể gỡ đánh giá không phù hợp bên dưới.</div>
+                }
+                else if (!Model.DaMua)
+                {
+                    <div class="small text-muted">Bạn có thể đánh giá sau khi nhận hàng. Chỉ khách đã mua sản phẩm này trong đơn hoàn thành mới được đánh giá.</div>
+                }
+                else
+                {
+                    <h3 class="h6">@(daCo ? "Đánh giá của bạn" : "Viết đánh giá")</h3>
+                    <form asp-controller="DanhGia" asp-action="Gui" asp-route-sanPhamId="@Model.SanPhamId" method="post">
+                        <div class="rate mb-2" role="radiogroup" aria-label="Số sao">
+                            @for (var s = 5; s >= 1; s--)
+                            {
+                                <input type="radio" name="soSao" id="sao@(s)" value="@s" required checked="@(Model.CuaToi?.SoSao == s)" />
+                                <label for="sao@(s)" title="@s sao">★</label>
+                            }
+                        </div>
+                        <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="3" maxlength="1000"
+                                  placeholder="Chia sẻ trải nghiệm của bạn (không bắt buộc)">@Model.CuaToi?.NoiDung</textarea>
+                        <button type="submit" class="btn btn-sm btn-primary">@(daCo ? "Cập nhật đánh giá" : "Gửi đánh giá")</button>
+                    </form>
+                    @if (daCo)
+                    {
+                        <form asp-controller="DanhGia" asp-action="Xoa" asp-route-sanPhamId="@Model.SanPhamId" method="post" class="mt-2"
+                              onsubmit="return confirm('Xóa đánh giá của bạn?');">
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0">Xóa đánh giá của tôi</button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Danh sách -->
+        <div class="col-md-8">
+            @if (!Model.Items.Any())
+            {
+                <div class="text-muted">Hãy là người đầu tiên đánh giá sản phẩm này.</div>
+            }
+            @foreach (var d in Model.Items)
+            {
+                <div class="review">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong>@d.TenHienThi</strong>
+                            @if (d.LaCuaToi) { <span class="badge text-bg-light border ms-1">Bạn</span> }
+                            <div><span class="stars" style="--pct:@(d.SoSao * 20)" aria-label="@d.SoSao sao"><i></i></span>
+                                <span class="small text-muted ms-2">@d.NgayTao.ToString("dd/MM/yyyy")</span></div>
+                        </div>
+                        @if (Model.LaNhanVien)
+                        {
+                            <form asp-controller="DanhGia" asp-action="Go" asp-route-id="@d.Id" method="post"
+                                  onsubmit="return confirm('Gỡ đánh giá này?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Gỡ</button>
+                            </form>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(d.NoiDung))
+                    {
+                        <p class="mb-0 mt-1" style="white-space:pre-line">@d.NoiDung</p>
+                    }
+                </div>
+            }
+
+            @if (Model.TongTrang > 1)
+            {
+                <nav class="mt-3" aria-label="Phân trang đánh giá">
+                    <ul class="pagination pagination-sm">
+                        @for (var p = 1; p <= Model.TongTrang; p++)
+                        {
+                            <li class="page-item @(p == Model.Trang ? "active" : "")"><a class="page-link" href="?dg=@p#danh-gia">@p</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</section>

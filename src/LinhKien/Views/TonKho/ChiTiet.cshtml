@@ -1,0 +1,187 @@
+@using System.Security.Claims
+@using LinhKien.Models
+@model LinhKien.ViewModels.YeuCauNhapHangRow
+@{
+    ViewData["Title"] = "Yêu cầu " + Model.MaYeuCau;
+    var laAdmin = User.IsInRole("Admin");
+    var laKiemKho = laAdmin || User.IsInRole("KiemKho");
+    var laThuMua = laAdmin || User.IsInRole("ThuMua");
+    var myId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var tt = Model.TrangThai;
+    var ketThuc = tt is TrangThaiNhapHang.TuChoi or TrangThaiNhapHang.DaHuy;
+    var buoc = tt switch
+    {
+        TrangThaiNhapHang.ChoThuMua => 0,
+        TrangThaiNhapHang.ThuMuaXacNhan => 1,
+        TrangThaiNhapHang.CanDieuChinh => 1,
+        TrangThaiNhapHang.DaMua => 2,
+        TrangThaiNhapHang.DaNhapKho => 3,
+        _ => -1
+    };
+    var tenBuoc = new[] { "Đã gửi yêu cầu", "Thu mua xác nhận", "Đã mua hàng", "Đã nhập kho" };
+}
+<link rel="stylesheet" href="~/css/don-hang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tuan05.css" asp-append-version="true" />
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="DanhSach">Yêu cầu nhập hàng</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.MaYeuCau</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Yêu cầu <span class="ma-sp fs-4">@Model.MaYeuCau</span></h1>
+    <span class="badge-tt tt-@TrangThaiNhapHang.Mau(tt) fs-6">@TrangThaiNhapHang.Ten(tt)</span>
+</div>
+<partial name="_ThongBao" />
+
+@if (ketThuc)
+{
+    <ol class="steps cancelled"><li>@(tt == TrangThaiNhapHang.TuChoi ? "Thu mua đã từ chối yêu cầu này" : "Yêu cầu đã bị hủy")</li></ol>
+}
+else
+{
+    <ol class="steps">
+        @for (var i = 0; i < tenBuoc.Length; i++)
+        {
+            <li class="@(i < buoc ? "done" : i == buoc ? "done current" : "")">@tenBuoc[i]</li>
+        }
+    </ol>
+}
+
+@if (tt == TrangThaiNhapHang.TuChoi)
+{
+    <div class="alert alert-danger"><strong>Lý do từ chối:</strong> @Model.LyDoTuChoi <span class="text-muted small">(@Model.ThuMua)</span></div>
+}
+@if (tt == TrangThaiNhapHang.CanDieuChinh)
+{
+    <div class="alert alert-warning"><strong>Kiểm kho trả lại:</strong> @Model.GhiChuNhan <span class="text-muted small">(@Model.NguoiNhan)</span>.
+        Thu mua cần điều chỉnh rồi cập nhật lại thông tin mua hàng.</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="summary-box h-100">
+            <h2 class="h6">Thông tin yêu cầu</h2>
+            <dl class="row small mb-0">
+                <dt class="col-sm-5 fw-normal text-muted">Sản phẩm</dt><dd class="col-sm-7"><span class="ma-sp">@Model.MaSP</span> @Model.TenSP</dd>
+                <dt class="col-sm-5 fw-normal text-muted">Tồn hiện tại / tối thiểu</dt><dd class="col-sm-7">@Model.SoLuongTon / @Model.MucTonToiThieu</dd>
+                <dt class="col-sm-5 fw-normal text-muted">Số lượng mong muốn</dt><dd class="col-sm-7"><strong>@Model.SoLuongMuon</strong></dd>
+                <dt class="col-sm-5 fw-normal text-muted">Thời gian đặt</dt><dd class="col-sm-7">@Model.ThoiGianDat.ToString("HH:mm dd/MM/yyyy")</dd>
+                <dt class="col-sm-5 fw-normal text-muted">Cần có hàng ngày</dt><dd class="col-sm-7 @(Model.TreHan ? "text-danger fw-semibold" : "")">@Model.NgayCanCoHang.ToString("dd/MM/yyyy")@(Model.TreHan ? " (đã trễ)" : "")</dd>
+                <dt class="col-sm-5 fw-normal text-muted">Người đặt (kiểm kho)</dt><dd class="col-sm-7">@Model.NguoiDat</dd>
+                @if (!string.IsNullOrWhiteSpace(Model.GhiChu)) { <dt class="col-sm-5 fw-normal text-muted">Ghi chú</dt><dd class="col-sm-7">@Model.GhiChu</dd> }
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="summary-box h-100">
+            <h2 class="h6">Thông tin mua hàng (thu mua)</h2>
+            @if (Model.ThuMuaId == null)
+            {
+                <div class="small text-muted">Thu mua chưa xác nhận yêu cầu này.</div>
+            }
+            else
+            {
+                <dl class="row small mb-0">
+                    <dt class="col-sm-5 fw-normal text-muted">Thu mua phụ trách</dt><dd class="col-sm-7">@Model.ThuMua</dd>
+                    @if (Model.NgayThuMuaXacNhan.HasValue) { <dt class="col-sm-5 fw-normal text-muted">Xác nhận lúc</dt><dd class="col-sm-7">@Model.NgayThuMuaXacNhan.Value.ToString("HH:mm dd/MM/yyyy")</dd> }
+                    @if (Model.SoHoaDonMua != null)
+                    {
+                        <dt class="col-sm-5 fw-normal text-muted">Số hóa đơn mua</dt><dd class="col-sm-7"><span class="ma-sp">@Model.SoHoaDonMua</span></dd>
+                        <dt class="col-sm-5 fw-normal text-muted">Ngày mua</dt><dd class="col-sm-7">@Model.NgayMua?.ToString("dd/MM/yyyy")</dd>
+                        <dt class="col-sm-5 fw-normal text-muted">Nhà cung cấp</dt><dd class="col-sm-7">@Model.NhaCungCap</dd>
+                        <dt class="col-sm-5 fw-normal text-muted">Số lượng đã mua</dt><dd class="col-sm-7"><strong>@Model.SoLuongDaMua</strong></dd>
+                    }
+                </dl>
+            }
+        </div>
+    </div>
+</div>
+
+@if (tt == TrangThaiNhapHang.DaNhapKho)
+{
+    <div class="alert alert-success">
+        Kiểm kho <strong>@Model.NguoiNhan</strong> đã xác nhận nhận <strong>@Model.SoLuongNhan</strong> sản phẩm lúc @Model.NgayNhan?.ToString("HH:mm dd/MM/yyyy"); tồn kho đã được cộng.
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChuNhan)) { <div class="small mt-1">Ghi chú: @Model.GhiChuNhan</div> }
+    </div>
+}
+
+@* ======================= THAO TÁC THEO VAI TRÒ VÀ TRẠNG THÁI ======================= *@
+
+@if (tt == TrangThaiNhapHang.ChoThuMua && laThuMua)
+{
+    <div class="summary-box mb-3">
+        <h2 class="h6">Thu mua xử lý yêu cầu</h2>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            <form asp-action="XacNhan" asp-route-id="@Model.Id" method="post">
+                <button class="btn btn-primary" type="submit">Xác nhận sẽ mua</button>
+            </form>
+            <form asp-action="TuChoi" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 flex-grow-1">
+                <input class="form-control" name="lyDo" placeholder="Lý do từ chối (bắt buộc)" maxlength="500" required />
+                <button class="btn btn-outline-danger text-nowrap" type="submit">Từ chối</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if ((tt == TrangThaiNhapHang.ThuMuaXacNhan || tt == TrangThaiNhapHang.CanDieuChinh) && laThuMua)
+{
+    <div class="summary-box mb-3">
+        <h2 class="h6">@(tt == TrangThaiNhapHang.CanDieuChinh ? "Cập nhật lại thông tin mua hàng" : "Mua xong? Cập nhật thông tin mua hàng")</h2>
+        <form asp-action="CapNhatMua" asp-route-id="@Model.Id" method="post">
+            <div class="row g-2">
+                <div class="col-md-3"><label class="form-label small mb-0" for="SoHoaDonMua">Số hóa đơn mua</label>
+                    <input class="form-control form-control-sm" id="SoHoaDonMua" name="SoHoaDonMua" value="@Model.SoHoaDonMua" maxlength="50" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-0" for="NgayMua">Ngày mua</label>
+                    <input class="form-control form-control-sm" type="date" id="NgayMua" name="NgayMua" value="@((Model.NgayMua ?? DateTime.Today).ToString("yyyy-MM-dd"))" max="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-0" for="NhaCungCap">Nhà cung cấp</label>
+                    <input class="form-control form-control-sm" id="NhaCungCap" name="NhaCungCap" value="@Model.NhaCungCap" maxlength="200" required /></div>
+                <div class="col-md-2"><label class="form-label small mb-0" for="SoLuongDaMua">Số lượng đã mua</label>
+                    <input class="form-control form-control-sm" type="number" min="1" id="SoLuongDaMua" name="SoLuongDaMua" value="@(Model.SoLuongDaMua ?? Model.SoLuongMuon)" required /></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button class="btn btn-primary btn-sm" type="submit">Lưu và gửi kiểm kho xác nhận</button>
+            </div>
+        </form>
+        @if (tt == TrangThaiNhapHang.ThuMuaXacNhan)
+        {
+            <form asp-action="TuChoi" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mt-3">
+                <input class="form-control form-control-sm" name="lyDo" placeholder="Không mua được? Nhập lý do để từ chối" maxlength="500" required />
+                <button class="btn btn-outline-danger btn-sm text-nowrap" type="submit">Từ chối</button>
+            </form>
+        }
+    </div>
+}
+
+@if (tt == TrangThaiNhapHang.DaMua && laKiemKho)
+{
+    <div class="summary-box mb-3">
+        <h2 class="h6">Kiểm kho xác nhận nhận hàng</h2>
+        <p class="small text-muted mb-2">Kiểm tra hàng thực tế khớp với thông tin thu mua đã cập nhật. Xác nhận xong, <strong>tồn kho sẽ tăng</strong> đúng số lượng nhận.</p>
+        <form asp-action="NhanHang" asp-route-id="@Model.Id" method="post">
+            <div class="row g-2">
+                <div class="col-md-3"><label class="form-label small mb-0" for="soLuongNhan">Số lượng thực nhận</label>
+                    <input class="form-control form-control-sm" type="number" min="1" max="@Model.SoLuongDaMua" id="soLuongNhan" name="soLuongNhan" value="@Model.SoLuongDaMua" required /></div>
+                <div class="col-md-9"><label class="form-label small mb-0" for="ghiChuNhan">Ghi chú (bắt buộc nếu nhận thiếu)</label>
+                    <input class="form-control form-control-sm" id="ghiChuNhan" name="ghiChu" maxlength="500" /></div>
+            </div>
+            <button class="btn btn-primary btn-sm mt-2" type="submit" onclick="return confirm('Xác nhận đã nhận hàng? Tồn kho sẽ được cộng.');">Xác nhận đã nhận đúng hàng</button>
+        </form>
+        <form asp-action="TraLai" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mt-3">
+            <input class="form-control form-control-sm" name="lyDo" placeholder="Hàng sai hoặc chưa nhận? Nhập lý do để trả lại thu mua" maxlength="500" required />
+            <button class="btn btn-outline-danger btn-sm text-nowrap" type="submit">Trả lại thu mua</button>
+        </form>
+    </div>
+}
+
+@if (tt == TrangThaiNhapHang.ChoThuMua && laKiemKho && (laAdmin || Model.NguoiDatId == myId))
+{
+    <form asp-action="Huy" asp-route-id="@Model.Id" method="post" class="mb-3" onsubmit="return confirm('Hủy yêu cầu @Model.MaYeuCau?');">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">Hủy yêu cầu (chỉ khi thu mua chưa xử lý)</button>
+    </form>
+}
+
+<a asp-action="DanhSach" class="btn btn-outline-secondary">Quay lại danh sách</a>

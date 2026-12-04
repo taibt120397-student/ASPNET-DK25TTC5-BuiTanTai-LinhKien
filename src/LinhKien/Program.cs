@@ -5,12 +5,25 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddHttpContextAccessor();
+// Gán mã người dùng vào SESSION_CONTEXT để trigger nhật ký biết ai đổi giá/tồn kho
+builder.Services.AddSingleton<LinhKien.Data.NguoiDungSessionInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((sp, o) =>
+    o.UseSqlServer(builder.Configuration.GetConnectionString("Default"))
+     .AddInterceptors(sp.GetRequiredService<LinhKien.Data.NguoiDungSessionInterceptor>()));
 	builder.Services.AddScoped<LinhKien.Services.IImageService, LinhKien.Services.ImageService>();
 	builder.Services.AddScoped<LinhKien.Services.IGioHangService, LinhKien.Services.GioHangService>();
 	builder.Services.Configure<LinhKien.Services.CuaHangOptions>(builder.Configuration.GetSection("CuaHang"));
 	builder.Services.AddScoped<LinhKien.Services.IDonHangService, LinhKien.Services.DonHangService>();
+	builder.Services.AddScoped<LinhKien.Services.INhatKyService, LinhKien.Services.NhatKyService>();
+	builder.Services.AddScoped<LinhKien.Services.IBaoCaoService, LinhKien.Services.BaoCaoService>();
+	builder.Services.AddScoped<LinhKien.Services.IDanhGiaService, LinhKien.Services.DanhGiaService>();
+	builder.Services.AddScoped<LinhKien.Services.IHoaDonService, LinhKien.Services.HoaDonService>();
+	builder.Services.AddScoped<LinhKien.Services.IKpiService, LinhKien.Services.KpiService>();
+	builder.Services.AddScoped<LinhKien.Services.ITonKhoService, LinhKien.Services.TonKhoService>();
+	builder.Services.AddScoped<LinhKien.Services.IKhachHangService, LinhKien.Services.KhachHangService>();
+	builder.Services.AddScoped<LinhKien.Services.IDonNhanVienService, LinhKien.Services.DonNhanVienService>();
+	builder.Services.AddScoped<LinhKien.Services.IBaoGiaService, LinhKien.Services.BaoGiaService>();
 	builder.Services.AddDefaultIdentity<ApplicationUser>(o =>
 {
     o.Password.RequiredLength = 6;
